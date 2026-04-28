@@ -165,19 +165,26 @@ extern "C"
         pktd_ptr->m_payloadLen = total_len ;
         pktd_ptr->m_payload_end_ptr = pktd_ptr->m_payload_start_ptr + pktd_ptr->m_payloadLen - 1;
 
+        /* 修改处 1: 绑定 SDR 配置头 (前 8 字节) */
+        pktd_ptr->m_rat_cfg_hdr_ptr = (rat_cfg_hdr *)(pktd_ptr->m_pbuf_start_offset_ptr);
+
+        /* 修改处 2: 绑定混合物理头 (偏移 8 字节) */
         pktd_ptr->m_hyPhyCtrl_ptr =
-            (hybrid_phy_ctrl_t *)(pktd_ptr->m_pbuf_start_offset_ptr);
+            (hybrid_phy_ctrl_t *)(pktd_ptr->m_pbuf_start_offset_ptr + LEN_CONFIG_REG);
 
+        /* 修改处 3: 绑定 802.11 MAC 头 (偏移 8+16=24 字节) */
         pktd_ptr->mu_macHdr_ptr.ieee80211MacHdr_ptr =
-            (ieee80211_mac_hdr_t *)(pktd_ptr->m_pbuf_start_offset_ptr + LEN_PHY_HEADER+ LEN_CONFIG_REG);
+            (ieee80211_mac_hdr_t *)(pktd_ptr->m_pbuf_start_offset_ptr + LEN_CONFIG_REG + LEN_PHY_HEADER);
 
-        /*
-        * 如果你的 pktd 还要求 process trace，
-        * 可以在这里补上。
-        *
-        * 例如：
-        * anos_pktd_process_trace(pktd_ptr, ANOS_PKTD_PROCESS_OUT_TX_WAIT_PROC_LIST_MASK);
-        */
+        /* 修改处 4: 补全包状态标记, 确保后续 RAT 硬件驱动能正确识别包属性 */
+        // 标记含有 PHY 头和 MAC 头组份
+        anos_pkt_set_pkt_csts(pktd_ptr, ANOS_PKTD_COMPONENTS_WITH_HPHYHDR_DATA_MASK | ANOS_PKTD_COMPONENTS_WITH_MACHDR_DATA_MASK);
+        // 标记为 802.11 协议包
+        anos_pkt_set_pkt_psts(pktd_ptr, ANOS_PKTD_PROTOCOL_IS_80211_PKT);
+        // 标记为待发送(Outgoing)模式
+        anos_pkt_set_pkt_comm_mod(pktd_ptr, ANOS_PACKET_COMM_MOD_OUTGOING);
+        // 记录 Trace 信息: 已进入 TX 待处理链表
+        anos_pktd_process_trace(pktd_ptr, ANOS_PKTD_PROCESS_IN_TX_WAIT_PROC_LIST_MASK);
 
         *pktd_pptr = pktd_ptr;
         return ANOS_EOK;
@@ -461,8 +468,23 @@ extern "C"
             return INVALID_BLOCK_HANDLE;
 
         blk_idx = g_linux_amp_pktd_blk_map[pktd_ptr->m_uid];
-        g_linux_amp_pktd_blk_map[pktd_ptr->m_uid] = 0;
+        g_linux_amp_pktd_blk_map[pktd_ptr->m_uid] = INVALID_BLOCK_HANDLE;
         return blk_idx;
+    }
+
+    /**
+     * @brief 通知 Linux 释放指定的 AMP Block
+     * @param blk_idx 要释放的 Block 索引
+     * @note 此函数通常在硬件发送完成中断中调用
+     */
+    void Linux_to_Rtos_Notify_Linux_Free(uint32_t blk_idx)
+    {
+        struct mailbox_event ev;
+        ev.tag = MB_EVENT_AMP_FREE;
+        ev.val_l = blk_idx;
+        ev.val_h = 0;
+
+        (void)mailbox_push(&ev);
     }
 
 #ifdef __cplusplus

@@ -152,8 +152,27 @@ static anos_err_t XBSP_SGDMA_Rx_Dev_Init(xbsp_sgdma_devd_t *const f_sgdma_d_ptr)
                 return (ANOS_ERROR);
                 break;
             }
+
+            // 获取绑定到该 BD 的 pktd 指针
+            anos_pktd_t *pktd_ptr = (anos_pktd_t *)XAxiDma_BdGetId(tmpBDCur_ptr);
+            if (pktd_ptr != ANOS_NULL)
+            {
+                // 1. 尝试从 Linux-RTOS 映射表中解绑 blk_idx
+                uint32_t blk_idx = Linux_to_Rtos_Amp_Blk_Detach(pktd_ptr);
+
+                if (blk_idx != INVALID_BLOCK_HANDLE)
+                {
+                    // 2. 如果是 Linux 发送的包，回馈通知 Linux 释放内存
+                    Linux_to_Rtos_Notify_Linux_Free(blk_idx);
+                }
+
+                // 3. 释放 ANOS 内部的 pktd 描述符
+                ANOS_Pktd_Free_ItMask(pktd_ptr);
+            }
+
             // 如果使用RTOS我们可能需要释放连接到已处理BD的数据包缓冲区
             f_sgdma_d_ptr->m_damTxPktNum += 1;
+
             tmpBDCur_ptr = (XAxiDma_Bd *)XAxiDma_BdRingNext(tmpBDRing_ptr, tmpBDCur_ptr);
         }
 
@@ -163,6 +182,7 @@ static anos_err_t XBSP_SGDMA_Rx_Dev_Init(xbsp_sgdma_devd_t *const f_sgdma_d_ptr)
         {
             return (ANOS_ERROR);
         }
+        return ANOS_EOK;
     }
 
     /**
@@ -1444,29 +1464,18 @@ TAG_BDRingUnalloc:
             bdCtrBits |= XAXIDMA_BD_CTRL_TXEOF_MASK;
 
             XAxiDma_BdSetCtrl(tmpBDCur_ptr, bdCtrBits);
-            //xyb_change
-            ipc_block_handle_t blk_idx;
-            uint8_t *bd_id_ptr;
+            
+            // 将 pktd 指针存入 BD ID，方便调试或后续追踪（虽然目前主要靠 DoneQ FIFO）
+            XAxiDma_BdSetId(tmpBDCur_ptr, tmp_pktd_ptr);
 
-            blk_idx = Linux_to_Rtos_Amp_Blk_Detach(tmp_pktd_ptr);
-
-            if (blk_idx != INVALID_BLOCK_HANDLE)
+            //* 将此 PKTD 入等待发送完成队列并选取下一个BD
+            r = ANOS_Pktd_RAT_Tx_Wait_DoneQ_Enq(tmp_pktd_ptr);
+            if (r != ANOS_EOK)
             {
-                /* AMP 过来的 pktd：存 blk_idx + 1 */
-                bd_id_ptr = (uint8_t *)(uintptr_t)(blk_idx + 1);
-            }
-            else
-            {
-                /* 原来裸机路径：保持原逻辑 */
-                bd_id_ptr = (uint8_t *)tmp_pktd_ptr->m_pbuf_start_offset_ptr;
+                LOCAL_PRINTF("ERR: Enq RAT_Tx_Wait_DoneQ failed!\n\r");
+                goto TAG_BDRingUnalloc;
             }
 
-            XAxiDma_BdSetId(tmpBDCur_ptr, bd_id_ptr);
-            //xyb_change
-            // XAxiDma_BdSetId(tmpBDCur_ptr, tmp_pktd_ptr->m_pbuf_start_offset_ptr);
-
-            //* 释放此 PKTD 并选取下一个BD
-            ANOS_Pktd_Free_ItMask(tmp_pktd_ptr);
             tmpBDCur_ptr = (XAxiDma_Bd *)XAxiDma_BdRingNext(tmpTxRing_ptr, tmpBDCur_ptr);
         }
 

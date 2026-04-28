@@ -233,6 +233,7 @@ struct sdr_priv
 	u8 band_cfg;
 	struct ieee80211_supported_band band_2ghz;
 	struct ieee80211_supported_band band_5ghz;
+        struct sk_buff *tx_skbs[256];
 	struct selfnet_ring tx_ring[MAX_NUM_SW_QUEUE];
 };
 
@@ -253,6 +254,27 @@ struct selfnet_chrdev
 	struct cdev chrdev;		 // The character device structure
 } selfnet_chr_dev;
 struct selfnet_chrdev *selfnet_chrpriv = &(selfnet_chr_dev);
+
+static void sdr_ipc_tx_done_notify(void *arg, int blk_idx)
+{
+    struct ieee80211_hw *hw = arg;
+    struct sdr_priv *priv = hw->priv;
+    struct sk_buff *skb;
+    unsigned long flags;
+
+    if (blk_idx < 0) return;
+
+    spin_lock_irqsave(&priv->lock, flags);
+    skb = priv->tx_skbs[blk_idx % 256];
+    priv->tx_skbs[blk_idx % 256] = NULL;
+    spin_unlock_irqrestore(&priv->lock, flags);
+
+    if (skb) {
+        sdr_tx_complete(hw, skb, true);
+    }
+    amp_ipc_tx_release(blk_idx);
+}
+
 
 static void sdr_tx(struct ieee80211_hw *hw, struct ieee80211_tx_control *control, struct sk_buff *skb);
 
@@ -912,6 +934,27 @@ static void sdr_mark_queue_backpressure(struct ieee80211_hw *hw, int qidx)
 	spin_unlock_irqrestore(&priv->lock, irq_flags);
 }
 
+static void sdr_ipc_tx_done_notify(void *arg, int blk_idx)
+{
+    struct ieee80211_hw *hw = arg;
+    struct sdr_priv *priv = hw->priv;
+    struct sk_buff *skb;
+    unsigned long flags;
+
+    if (blk_idx < 0) return;
+
+    spin_lock_irqsave(&priv->lock, flags);
+    skb = priv->tx_skbs[blk_idx % 256];
+    priv->tx_skbs[blk_idx % 256] = NULL;
+    spin_unlock_irqrestore(&priv->lock, flags);
+
+    if (skb) {
+        sdr_tx_complete(hw, skb, true);
+    }
+    amp_ipc_tx_release(blk_idx);
+}
+
+
 static void sdr_tx(struct ieee80211_hw *hw, struct ieee80211_tx_control *control, struct sk_buff *skb)
 {
 	amp_ipc_blk_t blk;
@@ -1123,14 +1166,12 @@ static void sdr_tx(struct ieee80211_hw *hw, struct ieee80211_tx_control *control
 		memset(skb_put(skb, num_byte_pad), 0, num_byte_pad);
 	}
 //test_xyb
-	// 【修改点 3】：登记到 selfnet_ring 存根中，等待裸机回传状态
-    // =========================================================
+	// 【修改点 3】：登记�?selfnet_ring 存根中，等待裸机回传状�?    // =========================================================
 	// u16 seq_no = 0;
 
     // ring->bds[ring->bd_wr_idx].num_dma_byte = num_dma_byte;
     // ring->bds[ring->bd_wr_idx].sn = priv->phy_tx_sn[queue_idx-1];
-    // ring->bds[ring->bd_wr_idx].skb_linked = skb; // 关键：把 skb 扣留在这里
-    // ring->bds[ring->bd_wr_idx].seq_no = 0xffff;
+    // ring->bds[ring->bd_wr_idx].skb_linked = skb; // 关键：把 skb 扣留在这�?    // ring->bds[ring->bd_wr_idx].seq_no = 0xffff;
     
     // ring->bd_wr_idx = ((ring->bd_wr_idx + 1) & (32 - 1));
 
@@ -1183,6 +1224,8 @@ static int sdr_start(struct ieee80211_hw *hw)
 		return -ENODEV;
 
 	ret = amp_ipc_register_rx_notify(sdr_ipc_rx_notify, hw);
+        if (ret < 0) return ret;
+        ret = amp_ipc_register_tx_done_notify(sdr_ipc_tx_done_notify, hw);
 	if (ret < 0)
 		return ret;
 
@@ -1197,6 +1240,7 @@ static void sdr_stop(struct ieee80211_hw *hw)
 
 	priv->started = false;
 	amp_ipc_register_rx_notify(NULL, NULL);
+        amp_ipc_register_tx_done_notify(NULL, NULL);
 	for (i = 0; i < SDR_MAX_VIF; i++)
 	{
 		if (priv->vif[i])
@@ -1387,8 +1431,7 @@ static const struct ieee80211_ops sdr_ops = {
 	.rfkill_poll = sdr_rfkill_poll};
 /*
 	1. 屏蔽WIFI频率调整.
-	2. 射频信息变更的时候更新
-*/
+	2. 射频信息变更的时候更�?*/
 static void sdr_setup_bands(struct sdr_priv *priv)
 {
 	priv->band_2ghz.band = NL80211_BAND_2GHZ;
@@ -1535,6 +1578,7 @@ static int sdr_remove(struct platform_device *pdev)
 	wiphy_rfkill_stop_polling(hw->wiphy);
 	cancel_delayed_work_sync(&priv->txq_recover_work);
 	amp_ipc_register_rx_notify(NULL, NULL);
+        amp_ipc_register_tx_done_notify(NULL, NULL);
 	ieee80211_unregister_hw(hw);
 	ieee80211_free_hw(hw);
 	platform_set_drvdata(pdev, NULL);
@@ -1561,3 +1605,6 @@ module_platform_driver(sdr_platform_driver);
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("selfnet");
 MODULE_DESCRIPTION("SDR WiFi mac80211 IPC-only driver");
+
+
+

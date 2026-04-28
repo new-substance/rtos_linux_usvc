@@ -50,6 +50,7 @@ extern anos_err_t Linux_to_Rtos_AmpRx_Task_Resum_From(anos_usvcd_t *thisSvc_ptr)
  */
 extern anos_err_t Linux_to_Rtos_Amp_Blk_Bind(anos_pktd_t *pktd_ptr, uint32_t blk_idx);
 extern uint32_t Linux_to_Rtos_Amp_Blk_Detach(anos_pktd_t *pktd_ptr);
+extern void Linux_to_Rtos_Notify_Linux_Free(uint32_t blk_idx);
 #ifdef __cplusplus // Compatible C++
 }
 #endif

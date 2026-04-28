@@ -36,8 +36,7 @@
 #define CHAR_DEV_NAME "amp_shm"
 
 /*
- * 驱动描述符
- */
+ * 驱动描述�? */
 struct amp_core_priv
 {
     // 硬件资源
@@ -45,8 +44,7 @@ struct amp_core_priv
     void *ddr_base;             // DDR 池虚拟地址 (Cached, WB)
     phys_addr_t ddr_phys_base;  // DDR 池物理基地址
     void __iomem *mailbox_base; // Mailbox 基地址
-    int mailbox_irq;            // Mailbox 中断号
-
+    int mailbox_irq;            // Mailbox 中断�?
     // 字符设备相关
     dev_t dev_num;
     struct cdev cdev;
@@ -64,12 +62,12 @@ struct amp_core_priv
     struct dentry *dbg_dir;
 };
 
-/* 全局指针，方便 ISR 或其他地方使用 (单例模式) */
+/* 全局指针，方�?ISR 或其他地方使�?(单例模式) */
 static struct amp_core_priv *g_priv = NULL;
 
-/* RX 到达通知回调（由外部模块如 sdr 通过 amp_ipc_register_rx_notify() 注册）*/
+/* RX 到达通知回调（由外部模块�?sdr 通过 amp_ipc_register_rx_notify() 注册�?/
 static void (*g_rx_notify_fn)(void *arg) = NULL;
-static void *g_rx_notify_arg = NULL;
+static void *g_rx_notify_arg = NULL;`nstatic void (*g_tx_done_notify_fn)(void *arg, int blk_idx) = NULL;`nstatic void *g_tx_done_notify_arg = NULL;
 
 ////////////////////////////////
 // block stack           //
@@ -117,8 +115,7 @@ static int amp_blk_stack_push(struct amp_blk_stack *blk_stack, int blk_index)
         if (pos >= blk_stack->capacity)
             return -ENOMEM;
 
-        // 先把数据放进去（此时该位置是安全的，因为 pos 还没加 1，没人会来读这个位置）
-        blk_stack->stack[pos] = blk_index;
+        // 先把数据放进去（此时该位置是安全的，因为 pos 还没�?1，没人会来读这个位置�?        blk_stack->stack[pos] = blk_index;
 
         new_combined = COMBINED_VAL(pos + 1, counter + 1);
 
@@ -128,7 +125,7 @@ static int amp_blk_stack_push(struct amp_blk_stack *blk_stack, int blk_index)
 }
 
 /**
- * @brief 从 block stack 中原子地弹出一个 block 索引
+ * @brief �?block stack 中原子地弹出一�?block 索引
  * @return block index on success, -1 on failure (stack empty)
  */
 static ipc_block_handle_t raw_fetch_ipc_block(struct amp_blk_stack *bs)
@@ -149,7 +146,7 @@ static int raw_free_ipc_block(struct amp_blk_stack *bs, ipc_block_handle_t index
 }
 
 /**
- * @brief 将 block 索引映射为虚拟地址指针
+ * @brief �?block 索引映射为虚拟地址指针
  */
 static void *map_blk_idx_to_ptr(ipc_block_handle_t index)
 {
@@ -161,7 +158,7 @@ static void *map_blk_idx_to_ptr(ipc_block_handle_t index)
 }
 
 /**
- * @brief 将虚拟地址指针映射为 block 索引
+ * @brief 将虚拟地址指针映射�?block 索引
  */
 static ipc_block_handle_t map_ptr_to_blk_idx(void *ptr)
 {
@@ -181,8 +178,7 @@ static inline struct amp_blk_header *get_blk_header(ipc_block_handle_t index)
 }
 
 /**
- * @brief 获取 block 数据区指针（基于 header 中的 offset）
- */
+ * @brief 获取 block 数据区指针（基于 header 中的 offset�? */
 static inline void *get_blk_data_ptr(ipc_block_handle_t index)
 {
     struct amp_blk_header *hdr = get_blk_header(index);
@@ -193,8 +189,7 @@ static inline void *get_blk_data_ptr(ipc_block_handle_t index)
 }
 
 /**
- * @brief 计算单个 block 的最大数据容量
- */
+ * @brief 计算单个 block 的最大数据容�? */
 static inline u32 get_blk_max_data_size(struct amp_blk_stack *bs)
 {
     u32 data_offset = ALIGN_UP(sizeof(struct amp_blk_header), DMA_ALIGNED_SIZE);
@@ -202,7 +197,7 @@ static inline u32 get_blk_max_data_size(struct amp_blk_stack *bs)
 }
 
 /**
- * @brief 验证 block 的 magic number
+ * @brief 验证 block �?magic number
  * @return 0 on valid, -1 on invalid
  */
 static inline int validate_blk_magic(ipc_block_handle_t index)
@@ -215,8 +210,7 @@ static inline int validate_blk_magic(ipc_block_handle_t index)
 }
 
 /**
- * @brief 获取 block chain 的总数据长度
- * @param head_index block chain 的 head 索引
+ * @brief 获取 block chain 的总数据长�? * @param head_index block chain �?head 索引
  * @return total data length in bytes
  */
 static u32 ipc_block_get_total_len(ipc_block_handle_t head_index)
@@ -229,7 +223,7 @@ static u32 ipc_block_get_total_len(ipc_block_handle_t head_index)
 }
 
 /**
- * @brief 分配一个新的 block 并初始化为 chain head
+ * @brief 分配一个新�?block 并初始化�?chain head
  * @param bs block stack 指针
  * @param type block 类型
  * @param flags block 标志
@@ -246,7 +240,7 @@ static ipc_block_handle_t fetch_ipc_block(struct amp_blk_stack *bs, u16 type, u1
 
     if (validate_blk_magic(index) != 0)
     {
-        // magic 损坏，尝试回收 block
+        // magic 损坏，尝试回�?block
         raw_free_ipc_block(bs, index);
         return INVALID_BLOCK_HANDLE;
     }
@@ -267,9 +261,9 @@ static ipc_block_handle_t fetch_ipc_block(struct amp_blk_stack *bs, u16 type, u1
 }
 
 /**
- * @brief 向 block chain 追加数据（自动扩展）
+ * @brief �?block chain 追加数据（自动扩展）
  * @param bs block stack 指针
- * @param head_index block chain 的 head 索引
+ * @param head_index block chain �?head 索引
  * @param data 要追加的数据指针
  * @param length 数据长度
  * @return 0 on success, -1 on failure
@@ -366,11 +360,9 @@ static int ipc_block_append_data(struct amp_blk_stack *bs, ipc_block_handle_t he
 }
 
 /**
- * @brief 从 block chain 读取数据
- * @param head_index block chain 的 head 索引
- * @param buf 目标缓冲区
- * @param buf_size 缓冲区大小
- * @param actual_len 实际读取的字节数（输出参数）
+ * @brief �?block chain 读取数据
+ * @param head_index block chain �?head 索引
+ * @param buf 目标缓冲�? * @param buf_size 缓冲区大�? * @param actual_len 实际读取的字节数（输出参数）
  * @return 实际读取的字节数 (>=0), -1 on error
  */
 static int ipc_block_read_data(ipc_block_handle_t head_index, void *buf, u32 buf_size, u32 *actual_len)
@@ -448,7 +440,7 @@ static void amp_free_blk_chain(struct amp_core_priv *priv, int head_idx)
 /**
  * @brief 释放整个 block chain
  * @param bs block stack 指针
- * @param head_index block chain 的 head 索引
+ * @param head_index block chain �?head 索引
  * @return 0 on success, -1 on error
  */
 static int free_ipc_block_chain(struct amp_blk_stack *bs, ipc_block_handle_t head_index)
@@ -694,7 +686,7 @@ static int amp_net_stop(struct net_device *ndev)
 
 static netdev_tx_t amp_net_start_xmit(struct sk_buff *skb, struct net_device *ndev)
 {
-    /* 暂时不考虑发送功能 */
+    /* 暂时不考虑发送功�?*/
 #if 0
     struct amp_core_priv *priv = netdev_priv(ndev);
     struct amp_packets_buf __iomem *ring = &priv->ocm->pkt_ring;
@@ -702,38 +694,34 @@ static netdev_tx_t amp_net_start_xmit(struct sk_buff *skb, struct net_device *nd
     u32 offset;
 
     // 1. 获取当前 Ring 指针
-    // 注意：在正常架构中，Linux 只读 Head，只写 Tail。
-    // 但在这个测试中，Linux 既充当消费者(RX)也充当生产者(TX/Core1)
+    // 注意：在正常架构中，Linux 只读 Head，只�?Tail�?    // 但在这个测试中，Linux 既充当消费�?RX)也充当生产�?TX/Core1)
     head = ioread32(&ring->head);
     tail = ioread32(&ring->tail);
 
-    // 2. 检查 Ring 是否满了
+    // 2. 检�?Ring 是否满了
     // 判满逻辑: (head + 1) % size == tail
     next_head = QUICK_MOD(head + 1, NUM_PBUF);
     if (next_head == tail)
     {
-        // Ring 满了，通知内核停止队列，稍后重试
-        netif_stop_queue(ndev);
+        // Ring 满了，通知内核停止队列，稍后重�?        netif_stop_queue(ndev);
         return NETDEV_TX_BUSY;
     }
 
-    // 3. 获取当前 Head 对应的 DDR 偏移
+    // 3. 获取当前 Head 对应�?DDR 偏移
     offset = ioread32(&ring->desc[head].offset);
 
-    // 4. 将 SKB 数据“发送”到 DDR (模拟 Core 1 写 DDR)
-    // 注意：这里需要把数据写入 DDR，并 Flush Cache，让 NAPI 里的 Invalidate 能读到
-    if (skb->len <= PACKET_BUFFER_SIZE)
+    // 4. �?SKB 数据“发送”到 DDR (模拟 Core 1 �?DDR)
+    // 注意：这里需要把数据写入 DDR，并 Flush Cache，让 NAPI 里的 Invalidate 能读�?    if (skb->len <= PACKET_BUFFER_SIZE)
     {
         memcpy(priv->ddr_base + offset, skb->data, skb->len);
 
-        // Flush Cache (DMA_TO_DEVICE): 确保数据从 Cache 刷入 DDR
+        // Flush Cache (DMA_TO_DEVICE): 确保数据�?Cache 刷入 DDR
         dma_sync_single_for_device(ndev->dev.parent,
                                    priv->ddr_phys_base + offset,
                                    skb->len, DMA_TO_DEVICE);
     }
 
-    // 5. 更新描述符长度
-    iowrite32(skb->len, &ring->desc[head].size);
+    // 5. 更新描述符长�?    iowrite32(skb->len, &ring->desc[head].size);
 
     // 6. 内存屏障：确保数据和描述符写完后，再更新 Head
     wmb();
@@ -742,11 +730,9 @@ static netdev_tx_t amp_net_start_xmit(struct sk_buff *skb, struct net_device *nd
     iowrite32(next_head, &ring->head);
 
     // 8. 触发 NAPI (模拟中断)
-    // 正常情况是 PL 给 ISR 信号，ISR 调 napi_schedule。
-    // 这里我们直接手动调度。
-    napi_schedule(&priv->napi);
+    // 正常情况�?PL �?ISR 信号，ISR �?napi_schedule�?    // 这里我们直接手动调度�?    napi_schedule(&priv->napi);
 #endif
-    // 9. 统计后释放 SKB
+    // 9. 统计后释�?SKB
     ndev->stats.tx_packets++;
     ndev->stats.tx_bytes += skb->len;
     dev_kfree_skb(skb);
@@ -821,6 +807,12 @@ static irqreturn_t amp_mailbox_isr(int irq, void *dev_id)
             else
                 napi_schedule(&priv->napi);
             break;
+        case MB_EVENT_AMP_FREE:
+            if (g_tx_done_notify_fn)
+                g_tx_done_notify_fn(g_tx_done_notify_arg, ev.val_l);
+            else
+                amp_free_blk_chain(priv, ev.val_l);
+            break;
         case MB_EVENT_TEST:
             mailbox_event_test(ev.val_l);
             break;
@@ -849,8 +841,7 @@ static ssize_t amp_shm_read(struct file *file, char __user *user_buf, size_t cou
 
     copy_size = QUICK_MOD((wr + LOG_BUF_SIZE - rd), LOG_BUF_SIZE);
 
-    // 如果想要类似 'tail -f' 的效果，这里需要实现阻塞等待 (Wait Queue)，
-    if (copy_size == 0)
+    // 如果想要类似 'tail -f' 的效果，这里需要实现阻塞等�?(Wait Queue)�?    if (copy_size == 0)
         return 0;
 
     if (copy_size > count)
@@ -886,7 +877,7 @@ ssize_t amp_test_write(struct file *file, const char __user *user_buf, size_t si
     if (!priv)
         return -ENODEV;
 
-    /* 兼容 echo 0xFE01xxxx > /dev/amp_shm 和直接写4字节二进制 */
+    /* 兼容 echo 0xFE01xxxx > /dev/amp_shm 和直接写4字节二进�?*/
     copy_len = min(size, sizeof(buf) - 1);
     if (copy_from_user(buf, user_buf, copy_len))
         return -EFAULT;
@@ -933,22 +924,19 @@ static int amp_debug_dump_show(struct seq_file *m, void *v)
     struct amp_core_priv *priv = m->private;
     int i;
 
-    // 控制寄存器
-    seq_printf(m, "=== AMP Control Registers ===\n");
+    // 控制寄存�?    seq_printf(m, "=== AMP Control Registers ===\n");
     seq_printf(m, "magic:               0x%08x\n", priv->ocm->ctrl.magic);
     seq_printf(m, "version:             0x%08x\n", priv->ocm->ctrl.version);
     seq_printf(m, "heartbeat:           0x%08x\n", priv->ocm->ctrl.heartbeat);
     seq_printf(m, "ddr_pool_phys_addr:  0x%lx\n", priv->ocm->ctrl.ddr_pool_phys_addr);
     seq_printf(m, "ddr_pool_size:       0x%08x\n", priv->ocm->ctrl.ddr_pool_size);
 
-    // 日志缓冲区指针
-    seq_printf(m, "\n=== AMP Log Buffer ===\n");
+    // 日志缓冲区指�?    seq_printf(m, "\n=== AMP Log Buffer ===\n");
     seq_printf(m, "wr_idx:              %u\n", priv->ocm->log.wr_idx);
     seq_printf(m, "rd_idx:              %u\n", priv->ocm->log.rd_idx);
     seq_printf(m, "buffer size:         %u\n", LOG_BUF_SIZE);
 
-    // Block Stack 状态
-    seq_printf(m, "\n=== AMP Block Stack ===\n");
+    // Block Stack 状�?    seq_printf(m, "\n=== AMP Block Stack ===\n");
     seq_printf(m, "capacity:            %u\n", priv->ocm->blk_stack.capacity);
     seq_printf(m, "blk_size:            %u\n", priv->ocm->blk_stack.blk_size);
     seq_printf(m, "combined_index:      0x%016llx\n", priv->ocm->blk_stack.combined_index);
@@ -965,14 +953,12 @@ static int amp_debug_dump_show(struct seq_file *m, void *v)
     }
     seq_putc(m, '\n');
 
-    // Core0 网络环形缓冲区
-    seq_printf(m, "\n=== Core0 Network Ring ===\n");
+    // Core0 网络环形缓冲�?    seq_printf(m, "\n=== Core0 Network Ring ===\n");
     seq_printf(m, "capacity:            %u\n", priv->ocm->C0_net_ring.capacity);
     seq_printf(m, "head:                %u\n", priv->ocm->C0_net_ring.head);
     seq_printf(m, "tail:                %u\n", priv->ocm->C0_net_ring.tail);
 
-    // Core1 网络环形缓冲区
-    seq_printf(m, "\n=== Core1 Network Ring ===\n");
+    // Core1 网络环形缓冲�?    seq_printf(m, "\n=== Core1 Network Ring ===\n");
     seq_printf(m, "capacity:            %u\n", priv->ocm->C1_net_ring.capacity);
     seq_printf(m, "head:                %u\n", priv->ocm->C1_net_ring.head);
     seq_printf(m, "tail:                %u\n", priv->ocm->C1_net_ring.tail);
@@ -1009,8 +995,7 @@ static int __init amp_core_init(void)
 
     printk(KERN_INFO "AMP Core Driver: Initializing...\n");
 
-    // 分配私有结构体
-    priv = kzalloc(sizeof(struct amp_core_priv), GFP_KERNEL);
+    // 分配私有结构�?    priv = kzalloc(sizeof(struct amp_core_priv), GFP_KERNEL);
     if (!priv)
         return -ENOMEM;
 
@@ -1040,7 +1025,7 @@ static int __init amp_core_init(void)
         goto err_free_netdev;
 
     priv->ddr_phys_base = res.start;
-    /* 这里的映射方式需要和裸机保持一致 */
+    /* 这里的映射方式需要和裸机保持一�?*/
     priv->ddr_base = memremap(res.start, resource_size(&res), MEMREMAP_WB);
     if (!priv->ddr_base)
     {
@@ -1049,7 +1034,7 @@ static int __init amp_core_init(void)
     }
 
     // 映射 OCM (Control / Desc)
-    // 映射为MEMREMAP_WB， SHAREABLE才能使用EXCLUSIVE MONITOR
+    // 映射为MEMREMAP_WB�?SHAREABLE才能使用EXCLUSIVE MONITOR
     priv->ocm = memremap(OCM_BASE_ADDR, sizeof(struct amp_ocm_map), MEMREMAP_WB);
     if (!priv->ocm)
     {
@@ -1057,8 +1042,7 @@ static int __init amp_core_init(void)
         goto err_unmap_ddr;
     }
 
-    // 初始化字符设备
-    ret = alloc_chrdev_region(&priv->dev_num, 0, 1, CHAR_DEV_NAME);
+    // 初始化字符设�?    ret = alloc_chrdev_region(&priv->dev_num, 0, 1, CHAR_DEV_NAME);
     if (ret < 0)
         goto err_unmap_ocm;
 
@@ -1082,8 +1066,7 @@ static int __init amp_core_init(void)
         goto err_destroy_class;
     }
 
-    // 创建 mailbox event栈
-    amp_blk_stack_init(&priv->ocm->blk_stack);
+    // 创建 mailbox event�?    amp_blk_stack_init(&priv->ocm->blk_stack);
 
     // 配置网络设备
     ndev->netdev_ops = &amp_net_ops;
@@ -1098,10 +1081,10 @@ static int __init amp_core_init(void)
         goto err_napi_del;
     }
 
-    // 初始化 Ring Buffer 描述符 (在注册网卡后做)
+    // 初始�?Ring Buffer 描述�?(在注册网卡后�?
     amp_net_init_ring(priv);
 
-    // 从设备树映射 testMailbox (通过 compatible 属性查找)
+    // 从设备树映射 testMailbox (通过 compatible 属性查�?
     np_irq = of_find_compatible_node(NULL, NULL, "xlnx,testMailbox-1.0");
     if (!np_irq)
     {
@@ -1127,7 +1110,7 @@ static int __init amp_core_init(void)
     printk(KERN_INFO "AMP: testMailbox mapped at 0x%x, capacity 0x%x\n", (u32)res.start, (u32)resource_size(&res));
     of_node_put(np_irq);
 
-    // 注册 testMailbox 中断 (通过 compatible 属性查找)
+    // 注册 testMailbox 中断 (通过 compatible 属性查�?
     np_irq = of_find_compatible_node(NULL, NULL, "xlnx,testMailbox-1.0");
     if (!np_irq)
     {
@@ -1147,7 +1130,7 @@ static int __init amp_core_init(void)
     }
 
     ret = request_irq(priv->mailbox_irq, amp_mailbox_isr,
-                      0, // 让内核根据 DTS 决定触发方式
+                      0, // 让内核根�?DTS 决定触发方式
                       "testMailbox", priv);
     if (ret)
     {
@@ -1155,8 +1138,7 @@ static int __init amp_core_init(void)
         goto err_free_irq_map;
     }
 
-    // 创建dump file，用于调试
-#ifdef CONFIG_DEBUG_FS
+    // 创建dump file，用于调�?#ifdef CONFIG_DEBUG_FS
     priv->dbg_dir = debugfs_create_dir("amp_core", NULL);
 
     if (!priv->dbg_dir)
@@ -1216,9 +1198,8 @@ static void __exit amp_core_exit(void)
         return;
 
     // 清除 Magic - 通知 Core 1 停止
-    // 这里存在一个隐藏的BUG， 如果之后需要加上在这里复位核1的话，那么核1停止后，如果linux此时有发往
-    // 核1的数据，此时核1不存在，因此如果以后需要实现系统的软复位，需要添加挥手协议。
-    priv->ocm->ctrl.magic = 0;
+    // 这里存在一个隐藏的BUG�?如果之后需要加上在这里复位�?的话，那么核1停止后，如果linux此时有发往
+    // �?的数据，此时�?不存在，因此如果以后需要实现系统的软复位，需要添加挥手协议�?    priv->ocm->ctrl.magic = 0;
 
 #ifdef CONFIG_DEBUG_FS
     if (priv->dbg_dir)
@@ -1237,10 +1218,10 @@ static void __exit amp_core_exit(void)
     if (priv->mailbox_base)
         iounmap(priv->mailbox_base);
 
-    // 注销网络设备 (unregister_netdev 会停止网卡操作)
+    // 注销网络设备 (unregister_netdev 会停止网卡操�?
     unregister_netdev(priv->ndev);
 
-    // 删除 NAPI (必须在 unregister_netdev 之后)
+    // 删除 NAPI (必须�?unregister_netdev 之后)
     netif_napi_del(&priv->napi);
 
     // 注销字符设备
@@ -1276,7 +1257,7 @@ int amp_ipc_register_rx_notify(void (*notify_fn)(void *arg), void *arg)
 {
     if (!g_priv)
         return -ENODEV;
-    /* 注销时传入 NULL，amp_mailbox_isr 将回退到 napi_schedule */
+    /* 注销时传�?NULL，amp_mailbox_isr 将回退�?napi_schedule */
     g_rx_notify_fn = notify_fn;
     g_rx_notify_arg = arg;
     return 0;
@@ -1378,7 +1359,7 @@ int amp_ipc_tx_submit(amp_ipc_blk_t head)
 
     ring = &priv->ocm->C1_net_ring;
 
-    /* 入队：CORE0 写 head，CORE1 读 tail */
+    /* 入队：CORE0 �?head，CORE1 �?tail */
     h = ring->head;
     next_h = QUICK_MOD(h + 1, NUM_NBUF);
     rmb();
@@ -1414,3 +1395,4 @@ EXPORT_SYMBOL_GPL(amp_ipc_tx_release);
 module_init(amp_core_init);
 module_exit(amp_core_exit);
 MODULE_LICENSE("GPL");
+

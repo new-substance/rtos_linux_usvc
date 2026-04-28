@@ -66,6 +66,7 @@ extern "C"
 #define ANOS_CAT_RX_ERROR_INTC_ID (67U) // 接收通道错误中断ID
 #define ARBITER_ERROR_INTC_ID (68U) // 仲裁器错误中断ID
 #define ANOS_CAT_TX_ERROR_INTC_ID (69U) // 发送通道错误中断ID
+#define ANOS_RAT_TX_DONE_INTC_ID (70U)  // RAT 发送完成中断ID
 
 // Tx 错误中断优先级 中断触发类型
 #define ANOS_CAT_TX_ERR_INTC_PRIORITY (0x28)

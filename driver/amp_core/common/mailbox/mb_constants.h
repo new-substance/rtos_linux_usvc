@@ -4,7 +4,7 @@
 ////////////////////////////////
 // MAILBOX IRQ NUMBER           //
 ////////////////////////////////
-/* linux上是从SPI IRQ0开始算，第一个SPI的IRQ 是32*/
+/* linux上是从SPI IRQ0开始算，第一个SPI的IRQ �?2*/
 #define MB_IRQ_CORE0 (56 + 32)
 #define MB_IRQ_CORE1 (57 + 32)
 
@@ -28,9 +28,10 @@ enum
 {
     MB_EVENT_NONE = 0,
     MB_EVENT_TEST,
-    MB_EVENT_PKT_READY,  /* CORE1 -> CORE0: C0_net_ring 有数据 */
-    MB_EVENT_TX_READY,   /* CORE0 -> CORE1: C1_net_ring 有数据 */
+    MB_EVENT_PKT_READY,  /* CORE1 -> CORE0: C0_net_ring 有数�?*/
+    MB_EVENT_TX_READY,   /* CORE0 -> CORE1: C1_net_ring 有数�?*/
 
+    MB_EVENT_AMP_FREE,
     MB_EVENT_MAX
 };
 
