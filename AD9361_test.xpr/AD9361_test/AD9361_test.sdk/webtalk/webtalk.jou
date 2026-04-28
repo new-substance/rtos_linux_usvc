@@ -1,0 +1,12 @@
+#-----------------------------------------------------------
+# Webtalk v2018.3 (64-bit)
+# SW Build 2405991 on Thu Dec  6 23:38:27 MST 2018
+# 
+# Start of session at: Tue Mar 31 20:59:05 2026
+# Process ID: 25908
+# Current directory: F:/selfnet_new_arch/Hybired/AD9361_test.xpr/AD9361_test/AD9361_test.sdk/webtalk
+# Command line: wbtcv.exe -mode batch -source sdk_webtalk.tcl
+# Log file: F:/selfnet_new_arch/Hybired/AD9361_test.xpr/AD9361_test/AD9361_test.sdk/webtalk/webtalk.log
+# Journal file: F:/selfnet_new_arch/Hybired/AD9361_test.xpr/AD9361_test/AD9361_test.sdk/webtalk\webtalk.jou
+#-----------------------------------------------------------
+source sdk_webtalk.tcl

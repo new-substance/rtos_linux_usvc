@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<item value="&quot;${workspace_loc:/app/src/usr/anos/core/usvc/anos_usvc/linux_rtos}&quot;" key="org.eclipse.cdt.utils.ui.controls.FileListControl"/>
+	<section name="org.eclipse.cdt.ui.text.hover.CMacroExpansionExploration.internal">
+		<item value="238" key="size.height"/>
+		<item value="700" key="size.width"/>
+	</section>
+	<section name="org.eclipse.cdt.ui.text.hover.CMacroExpansionExploration">
+	</section>
+	<section name="PDOMSearchPage">
+		<item value="false" key="caseSensitive"/>
+		<item value="227191" key="searchFlags"/>
+		<list key="previousPatterns">
+			<item value="Xil_DCacheFlushRange"/>
+			<item value="XAxiDma_BdSetBufAddr"/>
+		</list>
+	</section>
+	<section name="completion_proposal_size">
+	</section>
+</section>

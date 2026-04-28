@@ -1,0 +1,460 @@
+10:08:18 **** Incremental Build of configuration Debug for project app ****
+make pre-build main-build 
+a9-linaro-pre-build-step
+' '
+'Building file: ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c'
+'Invoking: ARM v7 gcc compiler'
+arm-none-eabi-gcc -DUSE_AMP=1 -Wall -O0 -g3 -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\usr" -I/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/ps/linux/driver/amp_core/common/mailbox -I/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/ps/linux/driver/amp_core/common/ipc -I"F:\selfnet_new_arch\Hybired\driver\amp_core\common\ipc" -I"F:\selfnet_new_arch\Hybired\driver\amp_core\common\mailbox" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\linux_rtos" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\trans" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\trans\udp" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\arp" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\ipv4" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\ipv6" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp\phy" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp\sgdma" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp\eth" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\coretest" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostw" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostwtim" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\ethernet" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\cathmac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\catlmac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\rathmac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\ratlmac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\route" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\crypto" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\coretest\anosmsg_test" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\crypto\wpa3" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\crypto\wpa3\wolfssl" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\elshell" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\anos_pot" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\e0_trx" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\e0_nic" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\ha_mac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\ha_trx" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\ha_nic" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc\anos_usvc\nstack" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac\cat" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac\rat" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\elshell\eltest" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anosshell" -I"F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anosshell\anos_dump" -c -fmessage-length=0 -MT"src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.o" -mcpu=cortex-a9 -mfpu=vfpv3 -mfloat-abi=hard -I../../app_bsp/ps7_cortexa9_1/include -MMD -MP -MF"src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.d" -MT"src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.o" -o "src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.o" "../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c"
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:35:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xtime_l.h:87:9: note: #pragma message: For the sleep routines, Global timer is being used
+ #pragma message ("For the sleep routines, Global timer is being used")
+         ^~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_SetBit32':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:99:35: warning: passing argument 1 of 'Xil_In32' makes integer from pointer without a cast [-Wint-conversion]
+   anos_xreg32_t tmpVal = Xil_In32(f_regAddr);
+                                   ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:147:19: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE u32 Xil_In32(UINTPTR Addr)
+                   ^~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:100:13: warning: passing argument 1 of 'Xil_Out32' makes integer from pointer without a cast [-Wint-conversion]
+   Xil_Out32(f_regAddr, (tmpVal | f_bit));
+             ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:219:20: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE void Xil_Out32(UINTPTR Addr, u32 Value)
+                    ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_ClearBit32':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:116:35: warning: passing argument 1 of 'Xil_In32' makes integer from pointer without a cast [-Wint-conversion]
+   anos_xreg32_t tmpVal = Xil_In32(f_regAddr);
+                                   ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:147:19: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE u32 Xil_In32(UINTPTR Addr)
+                   ^~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:117:13: warning: passing argument 1 of 'Xil_Out32' makes integer from pointer without a cast [-Wint-conversion]
+   Xil_Out32(f_regAddr, (tmpVal & (~f_bit)));
+             ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:219:20: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE void Xil_Out32(UINTPTR Addr, u32 Value)
+                    ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_ReadBit32':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:133:37: warning: passing argument 1 of 'Xil_In32' makes integer from pointer without a cast [-Wint-conversion]
+   return ((anos_xreg32_t)((Xil_In32(f_regAddr)) & (f_bit)));
+                                     ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:147:19: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE u32 Xil_In32(UINTPTR Addr)
+                   ^~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_ReadBit32_Bool':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:149:25: warning: passing argument 1 of 'Xil_In32' makes integer from pointer without a cast [-Wint-conversion]
+   return (!(!((Xil_In32(f_regAddr)) & (f_bit))));
+                         ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:147:19: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE u32 Xil_In32(UINTPTR Addr)
+                   ^~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_WriteReg32':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:163:13: warning: passing argument 1 of 'Xil_Out32' makes integer from pointer without a cast [-Wint-conversion]
+   Xil_Out32(f_regAddr, f_val);
+             ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:219:20: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE void Xil_Out32(UINTPTR Addr, u32 Value)
+                    ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_ReadReg32':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:177:36: warning: passing argument 1 of 'Xil_In32' makes integer from pointer without a cast [-Wint-conversion]
+   return ((anos_xreg32_t)(Xil_In32(f_regAddr)));
+                                    ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:147:19: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE u32 Xil_In32(UINTPTR Addr)
+                   ^~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h: In function 'XBSP_CReg_ClearReg32':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:190:13: warning: passing argument 1 of 'Xil_Out32' makes integer from pointer without a cast [-Wint-conversion]
+   Xil_Out32(f_regAddr, 0x00000000);
+             ^~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\xbsp/xbsp_creg.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hasch/hasch.h:37,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:36,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\utils\anostask/anostask.h:32,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:8,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xil_io.h:219:20: note: expected 'UINTPTR {aka unsigned int}' but argument is of type 'volatile anos_xreg32_t * {aka volatile long unsigned int *}'
+ static INLINE void Xil_Out32(UINTPTR Addr, u32 Value)
+                    ^~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h: In function 'anos_get_gcnt':
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:172:32: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValHigh = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_UPPER_OFFSET);
+                                ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:173:31: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValLow = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_LOWER_OFFSET);
+                               ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h: In function 'anos_get_gtime_s':
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:190:32: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValHigh = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_UPPER_OFFSET);
+                                ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:191:31: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValLow = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_LOWER_OFFSET);
+                               ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h: In function 'anos_get_gtime_ms':
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:210:32: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValHigh = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_UPPER_OFFSET);
+                                ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:211:31: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValLow = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_LOWER_OFFSET);
+                               ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h: In function 'anos_get_gtime_us':
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:230:32: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValHigh = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_UPPER_OFFSET);
+                                ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:231:31: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValLow = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_LOWER_OFFSET);
+                               ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h: In function 'anos_get_gtime_ns':
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:250:32: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValHigh = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_UPPER_OFFSET);
+                                ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from ../../app_bsp/ps7_cortexa9_1/include/xparameters.h:19:0,
+                 from ../../app_bsp/ps7_cortexa9_1/include/xil_printf.h:12,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:35,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+../../app_bsp/ps7_cortexa9_1/include/xparameters_ps.h:140:34: warning: passing argument 1 of 'ANOS_ReadReg32' makes pointer from integer without a cast [-Wint-conversion]
+ #define XPAR_GLOBAL_TMR_BASEADDR (XPS_SCU_PERIPH_BASE + 0x00000200U)
+                                  ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:66:25: note: in expansion of macro 'XPAR_GLOBAL_TMR_BASEADDR'
+ #define GTIMER_BASEADDR XPAR_GLOBAL_TMR_BASEADDR
+                         ^~~~~~~~~~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anostime.h:251:31: note: in expansion of macro 'GTIMER_BASEADDR'
+   gTimValLow = ANOS_ReadReg32(GTIMER_BASEADDR + GTIMER_COUNTER_LOWER_OFFSET);
+                               ^~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:7:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosdef.h:319:28: note: expected 'volatile anos_xreg32_t * {aka volatile long unsigned int *}' but argument is of type 'unsigned int'
+  ANOS_INLINE anos_xreg32_t ANOS_ReadReg32(anos_xreg32_t *f_regAddr)
+                            ^~~~~~~~~~~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anospktd.h:44:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\catlmac/anoscatlmac.h:33,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc/anosusvc.h:54,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:9,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosmp.h: In function 'ANOS_DCacheFlushRange':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosmp.h:324:25: warning: statement with no effect [-Wunused-value]
+             LOCAL_PRINTF("CWR: CacheLine Not Aligned!\n\r");
+                         ^
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosmp.h: In function 'ANOS_DCacheInvalidateRange':
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anosmp.h:359:25: warning: statement with no effect [-Wunused-value]
+             LOCAL_PRINTF("CWR: CacheLine Not Aligned!\n\r");
+                         ^
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac/anos_hmacdef.h:32:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac/anos80211def.h:53,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\ethernet/anosethdef.h:33,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anospktd.h:48,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\catlmac/anoscatlmac.h:33,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc/anosusvc.h:54,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:9,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac/anos_ha_lmacdef.h: At top level:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac/anos_ha_lmacdef.h:87:23: warning: duplicate 'const' declaration specifier [-Wduplicate-decl-specifier]
+  extern const uint8_t const g_anos_ha_macAddr[ANOS_LOW_MAC_ADDR_MAXLEN];
+                       ^~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac/anos_ha_lmacdef.h:88:23: warning: duplicate 'const' declaration specifier [-Wduplicate-decl-specifier]
+  extern const uint8_t const g_anos_broadcast_macAddr[ANOS_LOW_MAC_ADDR_MAXLEN];
+                       ^~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\driver\hamac/anos_ha_lmacdef.h:89:23: warning: duplicate 'const' declaration specifier [-Wduplicate-decl-specifier]
+  extern const uint8_t const g_anos_all_zero_macAddr[ANOS_LOW_MAC_ADDR_MAXLEN];
+                       ^~~~~
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anospktd.h:50:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\catlmac/anoscatlmac.h:33,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc/anosusvc.h:54,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:9,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\ipv4/ipv4.h:142:14: warning: return type defaults to 'int' [-Wimplicit-int]
+  ANOS_INLINE ipv4_is_fragment(const ipv4_hdr_t *ipv4_hdr_ptr)
+              ^~~~~~~~~~~~~~~~
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\ipv4/ipv4.h:268:1: warning: multi-line comment [-Wcomment]
+ //         "ldr %0, [%1], #4  @ ip_fast_csum  \n\r\
+ ^
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anospktd.h:51:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\catlmac/anoscatlmac.h:33,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc/anosusvc.h:54,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:9,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\net\ipv6/ipv6.h:128:1: warning: multi-line comment [-Wcomment]
+ //  #define ipv6_network_is_equal(addr1, addr2) ( ((addr1)->addr[0] == (addr2)->addr[0]) && \
+ ^
+In file included from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core/anospktd.h:52:0,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\mac\hybrid\catlmac/anoscatlmac.h:33,
+                 from F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc/anosusvc.h:54,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:9,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\trans\udp/udp.h:95:1: warning: multi-line comment [-Wcomment]
+ // /*-------------------------------------------------------*\
+ ^
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c: In function '_task_init':
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:317:23: warning: unused variable 'tmpTaskd_ptr' [-Wunused-variable]
+         anos_taskd_t *tmpTaskd_ptr = f_thisTaskmd_ptr->m_taskd_ptr;
+                       ^~~~~~~~~~~~
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c: In function '_task_deinit':
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:339:23: warning: unused variable 'tmpTaskd_ptr' [-Wunused-variable]
+         anos_taskd_t *tmpTaskd_ptr = f_thisTaskmd_ptr->m_taskd_ptr;
+                       ^~~~~~~~~~~~
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c: In function 'Linux_to_Rtos_AmpRx_Task_Add_To':
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:35:38: warning: pointer targets in passing argument 2 of 'ANOS_USvc_Task_Reg' differ in signedness [-Wpointer-sign]
+ #define Linux_to_Rtos_Task_TASK_NAME "svct#-Linux_to_Rtos_Task"
+                                      ^
+../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:366:44: note: in expansion of macro 'Linux_to_Rtos_Task_TASK_NAME'
+                                            Linux_to_Rtos_Task_TASK_NAME,
+                                            ^~~~~~~~~~~~~~~~~~~~~~~~~~~~
+In file included from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_Task.h:9:0,
+                 from ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c:4:
+F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk\app\src\usr\anos\core\usvc/anosusvc.h:747:24: note: expected 'uint8_t * {aka unsigned char *}' but argument is of type 'char *'
+  extern anos_taskmd_t *ANOS_USvc_Task_Reg(anos_usvcd_t *f_usvcd_ptr,
+                        ^~~~~~~~~~~~~~~~~~
+'Finished building: ../src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.c'
+' '
+'Building target: app.elf'
+'Invoking: ARM v7 gcc linker'
+arm-none-eabi-gcc -mcpu=cortex-a9 -mfpu=vfpv3 -mfloat-abi=hard -Wl,-build-id=none -specs=Xilinx.spec -Wl,-T -Wl,../src/lscript.ld -L../../app_bsp/ps7_cortexa9_1/lib -o "app.elf"  ./src/usr/anos/usr/amp_ipc.o ./src/usr/anos/usr/amp_mailbox.o ./src/usr/anos/usr/amp_printf.o ./src/usr/anos/usr/amp_service.o  ./src/usr/anos/driver/xbsp/sgdma/xbsp_sgdma.o  ./src/usr/anos/driver/xbsp/phy/xbsp_gmii2rgmii.o ./src/usr/anos/driver/xbsp/phy/xbsp_mv88e1512.o ./src/usr/anos/driver/xbsp/phy/xbsp_phy_802_3.o  ./src/usr/anos/driver/xbsp/eth/xbsp_emacps.o  ./src/usr/anos/driver/xbsp/xbsp_aux.o ./src/usr/anos/driver/xbsp/xbsp_creg.o ./src/usr/anos/driver/xbsp/xbsp_fclk.o ./src/usr/anos/driver/xbsp/xbsp_psuart.o ./src/usr/anos/driver/xbsp/xbsp_scugic.o ./src/usr/anos/driver/xbsp/xbsp_scutimer.o  ./src/usr/anos/driver/hasch/hasch.o ./src/usr/anos/driver/hasch/hasch_usr.o  ./src/usr/anos/driver/hamac/rat/csma_lmac.o  ./src/usr/anos/driver/hamac/cat/ha_cat_lmac_tx.o  ./src/usr/anos/driver/hamac/anos_arbiter.o ./src/usr/anos/driver/hamac/anos_ha_lmac.o ./src/usr/anos/driver/hamac/anos_ha_lmacdef.o ./src/usr/anos/driver/hamac/ha_xat_dma_fifo.o  ./src/usr/anos/core/utils/elshell/eltest/el_cmd_get_para_test.o ./src/usr/anos/core/utils/elshell/eltest/el_test.o ./src/usr/anos/core/utils/elshell/eltest/elbufgets_cmd_test.o ./src/usr/anos/core/utils/elshell/eltest/elhash_test.o ./src/usr/anos/core/utils/elshell/eltest/elprintf_test.o  ./src/usr/anos/core/utils/elshell/elcmd.o ./src/usr/anos/core/utils/elshell/elhash.o ./src/usr/anos/core/utils/elshell/elio.o ./src/usr/anos/core/utils/elshell/ellog.o ./src/usr/anos/core/utils/elshell/elmem.o ./src/usr/anos/core/utils/elshell/elshell.o ./src/usr/anos/core/utils/elshell/elstr.o  ./src/usr/anos/core/utils/coretest/anosmsg_test/anosmsg_test.o ./src/usr/anos/core/utils/coretest/anosmsg_test/msgTestSvc0.o ./src/usr/anos/core/utils/coretest/anosmsg_test/msgTestSvc1.o ./src/usr/anos/core/utils/coretest/anosmsg_test/msgTestSvc2.o ./src/usr/anos/core/utils/coretest/anosmsg_test/msgTestSvc3.o  ./src/usr/anos/core/utils/coretest/aes_test.o ./src/usr/anos/core/utils/coretest/anos_haudp_test.o ./src/usr/anos/core/utils/coretest/anos_ibss_test.o ./src/usr/anos/core/utils/coretest/anos_twtim_test.o ./src/usr/anos/core/utils/coretest/anoshash_test.o ./src/usr/anos/core/utils/coretest/anosibss_test.o ./src/usr/anos/core/utils/coretest/anosmutex_test.o ./src/usr/anos/core/utils/coretest/anosnet_transceiver_test.o ./src/usr/anos/core/utils/coretest/anospkt_test.o ./src/usr/anos/core/utils/coretest/anossem_test.o ./src/usr/anos/core/utils/coretest/anossmm_test.o ./src/usr/anos/core/utils/coretest/anossta_test.o ./src/usr/anos/core/utils/coretest/anostask_test.o ./src/usr/anos/core/utils/coretest/anostminfo_test.o ./src/usr/anos/core/utils/coretest/anostw_test.o ./src/usr/anos/core/utils/coretest/xbsp_emacps_test.o ./src/usr/anos/core/utils/coretest/xbsp_sgdam_test.o  ./src/usr/anos/core/utils/anostwtim/anostwtim.o  ./src/usr/anos/core/utils/anostw/anostw.o  ./src/usr/anos/core/utils/anostask/anostask.o  ./src/usr/anos/core/utils/anosshell/anos_dump/anos_netdevdump.o ./src/usr/anos/core/utils/anosshell/anos_dump/anos_pktddump.o ./src/usr/anos/core/utils/anosshell/anos_dump/anos_sgdamdump.o ./src/usr/anos/core/utils/anosshell/anos_dump/anos_stadump.o ./src/usr/anos/core/utils/anosshell/anos_dump/anos_timedump.o ./src/usr/anos/core/utils/anosshell/anos_dump/anos_usvcdump.o  ./src/usr/anos/core/utils/anosshell/anosshell.o ./src/usr/anos/core/utils/anosshell/cmd_rm.o ./src/usr/anos/core/utils/anosshell/cmd_test.o  ./src/usr/anos/core/usvc/anos_usvc/tos/toc_svc.o  ./src/usr/anos/core/usvc/anos_usvc/nstack/nstack_ipvx.o ./src/usr/anos/core/usvc/anos_usvc/nstack/nstack_svc.o  ./src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_svc.o ./src/usr/anos/core/usvc/anos_usvc/linux_rtos/Linux_to_Rtos_task.o  ./src/usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_retrans.o ./src/usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_rxfilter.o ./src/usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_svc.o ./src/usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_test.o ./src/usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_txhw.o  ./src/usr/anos/core/usvc/anos_usvc/ha_nic/ha_nic_rxfilter.o ./src/usr/anos/core/usvc/anos_usvc/ha_nic/ha_nic_svc.o ./src/usr/anos/core/usvc/anos_usvc/ha_nic/ha_nic_txhub.o  ./src/usr/anos/core/usvc/anos_usvc/ha_mac/ha_mac_proc.o ./src/usr/anos/core/usvc/anos_usvc/ha_mac/ha_mac_slotupdate.o ./src/usr/anos/core/usvc/anos_usvc/ha_mac/ha_mac_svc.o ./src/usr/anos/core/usvc/anos_usvc/ha_mac/ha_mac_twtimer.o  ./src/usr/anos/core/usvc/anos_usvc/e0_trx/e0_trx_rxfilter.o ./src/usr/anos/core/usvc/anos_usvc/e0_trx/e0_trx_svc.o ./src/usr/anos/core/usvc/anos_usvc/e0_trx/e0_trx_txhw.o  ./src/usr/anos/core/usvc/anos_usvc/e0_nic/e0_nic_rxfilter.o ./src/usr/anos/core/usvc/anos_usvc/e0_nic/e0_nic_svc.o ./src/usr/anos/core/usvc/anos_usvc/e0_nic/e0_nic_txhub.o  ./src/usr/anos/core/usvc/anos_usvc/anos_pot/pot_dump.o ./src/usr/anos/core/usvc/anos_usvc/anos_pot/pot_once.o ./src/usr/anos/core/usvc/anos_usvc/anos_pot/pot_svc.o ./src/usr/anos/core/usvc/anos_usvc/anos_pot/pot_timer.o ./src/usr/anos/core/usvc/anos_usvc/anos_pot/pot_twtask.o  ./src/usr/anos/core/usvc/anosffilter.o ./src/usr/anos/core/usvc/anosfhub.o ./src/usr/anos/core/usvc/anosmsg.o ./src/usr/anos/core/usvc/anostminfo.o ./src/usr/anos/core/usvc/anosusvc.o  ./src/usr/anos/core/trans/udp/udp.o ./src/usr/anos/core/trans/udp/udp_transceiver.o  ./src/usr/anos/core/net/route/common/autobuf.o ./src/usr/anos/core/net/route/common/avl.o ./src/usr/anos/core/net/route/common/list.o  ./src/usr/anos/core/net/route/cfgparser/cfgfile_gen.o ./src/usr/anos/core/net/route/cfgparser/olsrd_conf.o  ./src/usr/anos/core/net/route/build_msg.o ./src/usr/anos/core/net/route/duplicate_handler.o ./src/usr/anos/core/net/route/duplicate_set.o ./src/usr/anos/core/net/route/fpm.o ./src/usr/anos/core/net/route/gateway_costs.o ./src/usr/anos/core/net/route/generate_msg.o ./src/usr/anos/core/net/route/hashing.o ./src/usr/anos/core/net/route/hna_set.o ./src/usr/anos/core/net/route/hysteresis.o ./src/usr/anos/core/net/route/inet_nptopn.o ./src/usr/anos/core/net/route/interfacenet.o ./src/usr/anos/core/net/route/interfaces.o ./src/usr/anos/core/net/route/ipcalc.o ./src/usr/anos/core/net/route/link_set.o ./src/usr/anos/core/net/route/lq_mpr.o ./src/usr/anos/core/net/route/lq_packet.o ./src/usr/anos/core/net/route/lq_plugin.o ./src/usr/anos/core/net/route/lq_plugin_default_ff.o ./src/usr/anos/core/net/route/lq_plugin_default_ffeth.o ./src/usr/anos/core/net/route/lq_plugin_default_float.o ./src/usr/anos/core/net/route/lq_plugin_default_fpm.o ./src/usr/anos/core/net/route/mainroute.o ./src/usr/anos/core/net/route/mantissa.o ./src/usr/anos/core/net/route/mid_set.o ./src/usr/anos/core/net/route/mpr.o ./src/usr/anos/core/net/route/mpr_selector_set.o ./src/usr/anos/core/net/route/neighbor_table.o ./src/usr/anos/core/net/route/net_olsr.o ./src/usr/anos/core/net/route/olsr.o ./src/usr/anos/core/net/route/olsr_cookie.o ./src/usr/anos/core/net/route/olsr_spf.o ./src/usr/anos/core/net/route/olsr_time.o ./src/usr/anos/core/net/route/packet.o ./src/usr/anos/core/net/route/parser.o ./src/usr/anos/core/net/route/plugin_loader.o ./src/usr/anos/core/net/route/plugin_util.o ./src/usr/anos/core/net/route/process_package.o ./src/usr/anos/core/net/route/process_routes.o ./src/usr/anos/core/net/route/rebuild_packet.o ./src/usr/anos/core/net/route/routing_table.o ./src/usr/anos/core/net/route/scheduler.o ./src/usr/anos/core/net/route/tc_set.o ./src/usr/anos/core/net/route/two_hop_neighbor_table.o  ./src/usr/anos/core/net/ipv6/ipv6.o ./src/usr/anos/core/net/ipv6/ipv6_route.o ./src/usr/anos/core/net/ipv6/ipv6_transceiver.o  ./src/usr/anos/core/net/ipv4/ipv4.o ./src/usr/anos/core/net/ipv4/ipv4_transceiver.o  ./src/usr/anos/core/net/arp/arp.o ./src/usr/anos/core/net/arp/arp_ipv6_eth.o  ./src/usr/anos/core/net/anosnet.o ./src/usr/anos/core/net/anosnet_staticRouting.o ./src/usr/anos/core/net/anosnet_transceiver.o ./src/usr/anos/core/net/anosnetdev.o  ./src/usr/anos/core/mac/slot_scheduler/IP_ID_scan_table.o ./src/usr/anos/core/mac/slot_scheduler/slot_scheduler.o  ./src/usr/anos/core/mac/hybrid/ratlmac/anosratlmac.o  ./src/usr/anos/core/mac/hybrid/catlmac/anoscatlmac.o  ./src/usr/anos/core/mac/anos80211frm.o ./src/usr/anos/core/mac/anosibss.o ./src/usr/anos/core/mac/anossta.o  ./src/usr/anos/core/crypto/wpa3/wolfssl/aes-gcm.o ./src/usr/anos/core/crypto/wpa3/wolfssl/aes-omac1.o ./src/usr/anos/core/crypto/wpa3/wolfssl/aes.o ./src/usr/anos/core/crypto/wpa3/wolfssl/common.o ./src/usr/anos/core/crypto/wpa3/wolfssl/crypto_wolfssl.o ./src/usr/anos/core/crypto/wpa3/wolfssl/ecc.o ./src/usr/anos/core/crypto/wpa3/wolfssl/hmac.o ./src/usr/anos/core/crypto/wpa3/wolfssl/misc.o ./src/usr/anos/core/crypto/wpa3/wolfssl/random.o ./src/usr/anos/core/crypto/wpa3/wolfssl/sha256-kdf.o ./src/usr/anos/core/crypto/wpa3/wolfssl/sha256-prf.o ./src/usr/anos/core/crypto/wpa3/wolfssl/sha256.o ./src/usr/anos/core/crypto/wpa3/wolfssl/sp_c32.o ./src/usr/anos/core/crypto/wpa3/wolfssl/sp_int.o  ./src/usr/anos/core/crypto/wpa3/dragonfly.o ./src/usr/anos/core/crypto/wpa3/sae.o ./src/usr/anos/core/crypto/wpa3/sme.o ./src/usr/anos/core/crypto/wpa3/wpa.o ./src/usr/anos/core/crypto/wpa3/wpa_common.o ./src/usr/anos/core/crypto/wpa3/wpa_supplicant.o ./src/usr/anos/core/crypto/wpa3/wpabuf.o  ./src/usr/anos/core/anoscore.o ./src/usr/anos/core/anoshash.o ./src/usr/anos/core/anoshash_ex.o ./src/usr/anos/core/anoslist.o ./src/usr/anos/core/anosmp.o ./src/usr/anos/core/anosmutex.o ./src/usr/anos/core/anospktd.o ./src/usr/anos/core/anospktgen.o ./src/usr/anos/core/anosrand.o ./src/usr/anos/core/anossem.o ./src/usr/anos/core/anossmm.o ./src/usr/anos/core/anostime.o ./src/usr/anos/core/anostime_ex.o  ./src/anos.o ./src/main.o ./src/platform.o   -Wl,--start-group,-lxil,-lgcc,-lc,--end-group
+'Finished building target: app.elf'
+' '
+'Invoking: ARM v7 Print Size'
+arm-none-eabi-size app.elf  |tee "app.elf.size"
+   text	   data	    bss	    dec	    hex	filename
+1065912	   5112	17270112	18341136	117dd10	app.elf
+'Finished building: app.elf.size'
+' '

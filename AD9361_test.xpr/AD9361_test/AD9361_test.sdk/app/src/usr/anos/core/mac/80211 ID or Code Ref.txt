@@ -1,0 +1,611 @@
+/**
+* @brief IEEE 802.11信息元素标识符（Element IDs）枚举
+* @param e_ieee80211_eid_ssid SSID帧,指定无线网络名称
+* @param e_ieee80211_eid_supp_rates 支持速率帧,列出支持的基本传输速率
+* @param e_ieee80211_eid_fh_params FH参数帧,指定跳频参数(现已保留)
+* @param e_ieee80211_eid_ds_params DS参数帧,指定直接序列参数(当前信道)
+* @param e_ieee80211_eid_cf_params CF参数帧,指定无竞争参数
+* @param e_ieee80211_eid_tim TIM帧,流量指示图,指示缓冲数据状态
+* @param e_ieee80211_eid_ibss_params IBSS参数帧,指定独立服务集参数
+* @param e_ieee80211_eid_country 国家信息帧,提供国家代码和信道限制
+* @param e_ieee80211_eid_cat_slot_table CAT时隙表帧,指定分类时隙信息
+* @param e_ieee80211_eid_request 请求信息帧,请求特定信息元素
+* @param e_ieee80211_eid_qbss_load QBSS负载帧,指示QoS BSS的负载情况
+* @param e_ieee80211_eid_edca_param_set EDCA参数集帧,指定增强分布式信道访问参数
+* @param e_ieee80211_eid_tspec TSPEC帧,指定流量规范
+* @param e_ieee80211_eid_tclas TCLAS帧,指定流量分类
+* @param e_ieee80211_eid_schedule 调度帧,指定传输调度信息
+* @param e_ieee80211_eid_challenge 挑战文本帧,用于共享密钥认证
+* @param e_ieee80211_eid_pwr_constraint 功率约束帧,指定传输功率限制
+* @param e_ieee80211_eid_pwr_capability 功率能力帧,指示设备的功率范围
+* @param e_ieee80211_eid_tpc_request TPC请求帧,请求传输功率控制信息
+* @param e_ieee80211_eid_tpc_report TPC报告帧,报告传输功率状态
+* @param e_ieee80211_eid_supported_channels 支持信道帧,列出支持的信道
+* @param e_ieee80211_eid_channel_switch 信道切换帧,指示信道切换操作
+* @param e_ieee80211_eid_measure_request 测量请求帧,请求无线测量
+* @param e_ieee80211_eid_measure_report 测量报告帧,报告测量结果
+* @param e_ieee80211_eid_quiet 安静帧,指定安静期以减少干扰
+* @param e_ieee80211_eid_ibss_dfs IBSS DFS帧,指定独立服务集的动态频率选择
+* @param e_ieee80211_eid_erp_info ERP信息帧,指定扩展速率PHY信息
+* @param e_ieee80211_eid_ts_delay TS延迟帧,指定流量流的延迟
+* @param e_ieee80211_eid_tclas_processing TCLAS处理帧,指定流量分类处理方式
+* @param e_ieee80211_eid_ht_capability HT能力帧,指示高吞吐量(802.11n)能力
+* @param e_ieee80211_eid_qos_capa QoS能力帧,指示服务质量能力
+* @param e_ieee80211_eid_rsn RSN帧,指定健壮安全网络(WPA/WPA2)配置
+* @param e_ieee80211_eid_802_15_coex 802.15共存帧,指示与802.15设备的共存信息
+* @param e_ieee80211_eid_ext_supp_rates 扩展支持速率帧,补充支持速率信息
+* @param e_ieee80211_eid_ap_chan_report AP信道报告帧,报告AP可用的信道
+* @param e_ieee80211_eid_neighbor_report 邻居报告帧,报告附近BSS信息
+* @param e_ieee80211_eid_rcpi RCPI帧,指示接收信道功率指示
+* @param e_ieee80211_eid_mobility_domain 移动域帧,指定移动域标识
+* @param e_ieee80211_eid_fast_bss_transition 快速BSS转换帧,支持快速漫游
+* @param e_ieee80211_eid_timeout_interval 超时间隔帧,指定超时参数
+* @param e_ieee80211_eid_ric_data RIC数据帧,指定资源信息控制数据
+* @param e_ieee80211_eid_dse_registered_location DSE注册位置帧,指定设备位置
+* @param e_ieee80211_eid_supported_regulatory_classes 支持监管类帧,列出支持的监管类别
+* @param e_ieee80211_eid_ext_chanswitch_ann 扩展信道切换公告帧,公告扩展信道切换
+* @param e_ieee80211_eid_ht_operation HT操作帧,指定高吞吐量操作参数
+* @param e_ieee80211_eid_secondary_channel_offset 次信道偏移帧,指定次信道位置
+* @param e_ieee80211_eid_bss_avg_access_delay BSS平均访问延迟帧,报告平均访问延迟
+* @param e_ieee80211_eid_antenna_info 天线信息帧,指定天线配置
+* @param e_ieee80211_eid_rsni RSNI帧,指示接收信噪比
+* @param e_ieee80211_eid_measurement_pilot_tx_info 测量导频传输信息帧,指定导频传输参数
+* @param e_ieee80211_eid_bss_available_capacity BSS可用容量帧,报告BSS可用容量
+* @param e_ieee80211_eid_bss_ac_access_delay BSS AC访问延迟帧,报告访问控制延迟
+* @param e_ieee80211_eid_time_advertisement 时间公告帧,指定时间信息
+* @param e_ieee80211_eid_rrm_enabled_capabilities RRM启用能力帧,指定无线资源管理能力
+* @param e_ieee80211_eid_multiple_bssid 多BSSID帧,支持多个BSSID配置
+* @param e_ieee80211_eid_bss_coex_2040 BSS 20/40共存帧,支持20/40MHz共存
+* @param e_ieee80211_eid_bss_intolerant_chl_report BSS不容忍信道报告帧,报告不容忍信道
+* @param e_ieee80211_eid_overlap_bss_scan_param 重叠BSS扫描参数帧,指定重叠BSS扫描参数
+* @param e_ieee80211_eid_ric_descriptor RIC描述符帧,指定资源信息控制描述
+* @param e_ieee80211_eid_mmie MMIE帧,指定管理帧完整性校验
+* @param e_ieee80211_eid_assoc_comeback_time 关联返回时间帧,指定关联返回时间
+* @param e_ieee80211_eid_event_request 事件请求帧,请求事件信息
+* @param e_ieee80211_eid_event_report 事件报告帧,报告事件状态
+* @param e_ieee80211_eid_diagnostic_request 诊断请求帧,请求诊断信息
+* @param e_ieee80211_eid_diagnostic_report 诊断报告帧,报告诊断结果
+* @param e_ieee80211_eid_location_params 位置参数帧,指定位置信息
+* @param e_ieee80211_eid_non_tx_bssid_cap 非传输BSSID能力帧,指定非传输BSSID能力
+* @param e_ieee80211_eid_ssid_list SSID列表帧,列出多个SSID
+* @param e_ieee80211_eid_multi_bssid_idx 多BSSID索引帧,指定多BSSID索引
+* @param e_ieee80211_eid_fms_descriptor FMS描述符帧,指定灵活多播服务描述
+* @param e_ieee80211_eid_fms_request FMS请求帧,请求灵活多播服务
+* @param e_ieee80211_eid_fms_response FMS响应帧,响应灵活多播服务请求
+* @param e_ieee80211_eid_qos_traffic_capa QoS流量能力帧,指定QoS流量能力
+* @param e_ieee80211_eid_bss_max_idle_period BSS最大空闲周期帧,指定最大空闲时间
+* @param e_ieee80211_eid_tsf_request TSF请求帧,请求时间同步功能信息
+* @param e_ieee80211_eid_tsf_resposne TSF响应帧,响应时间同步功能请求
+* @param e_ieee80211_eid_wnm_sleep_mode WNM睡眠模式帧,指定无线网络管理睡眠模式
+* @param e_ieee80211_eid_tim_bcast_req TIM广播请求帧,请求TIM广播
+* @param e_ieee80211_eid_tim_bcast_resp TIM广播响应帧,响应TIM广播请求
+* @param e_ieee80211_eid_coll_if_report 冲突干扰报告帧,报告冲突干扰信息
+* @param e_ieee80211_eid_channel_usage 信道使用帧,指定信道使用信息
+* @param e_ieee80211_eid_time_zone 时区帧,指定时区信息
+* @param e_ieee80211_eid_dms_request DMS请求帧,请求定向多播服务
+* @param e_ieee80211_eid_dms_response DMS响应帧,响应定向多播服务请求
+* @param e_ieee80211_eid_link_id 链接ID帧,指定链接标识
+* @param e_ieee80211_eid_wakeup_schedul 唤醒调度帧,指定唤醒调度信息
+* @param e_ieee80211_eid_chan_switch_timing 信道切换定时帧,指定信道切换时间
+* @param e_ieee80211_eid_pti_control PTI控制帧,指定探测传输间隔控制
+* @param e_ieee80211_eid_tpu_buffer_status TPU缓冲状态帧,指定传输功率单元缓冲状态
+* @param e_ieee80211_eid_interworking 互操作帧,支持网络间互操作
+* @param e_ieee80211_eid_advertisement_protocol 广告协议帧,指定广告协议信息
+* @param e_ieee80211_eid_expedited_bw_req 加速带宽请求帧,请求加速带宽
+* @param e_ieee80211_eid_qos_map_set QoS映射集帧,指定QoS映射规则
+* @param e_ieee80211_eid_roaming_consortium 漫游联盟帧,指定漫游联盟信息
+* @param e_ieee80211_eid_emergency_alert_id 紧急警报ID帧,指定紧急警报标识
+* @param e_ieee80211_eid_mesh_config Mesh配置帧,指定Mesh网络配置
+* @param e_ieee80211_eid_mesh_id Mesh ID帧,指定Mesh网络标识
+* @param e_ieee80211_eid_link_metric_report 链接度量报告帧,报告链接度量信息
+* @param e_ieee80211_eid_congestion_notification 拥塞通知帧,通知网络拥塞状态
+* @param e_ieee80211_eid_peer_mgmt 对等管理帧,指定对等设备管理信息
+* @param e_ieee80211_eid_chan_switch_param 信道切换参数帧,指定信道切换参数
+* @param e_ieee80211_eid_mesh_awake_window Mesh唤醒窗口帧,指定Mesh唤醒窗口
+* @param e_ieee80211_eid_beacon_timing 信标定时帧,指定信标定时信息
+* @param e_ieee80211_eid_mccaop_setup_req MCCAOP设置请求帧,请求Mesh协调访问机会
+* @param e_ieee80211_eid_mccaop_setup_resp MCCAOP设置响应帧,响应Mesh协调访问机会请求
+* @param e_ieee80211_eid_mccaop_advert MCCAOP广告帧,广告Mesh协调访问机会
+* @param e_ieee80211_eid_mccaop_teardown MCCAOP拆除帧,拆除Mesh协调访问机会
+* @param e_ieee80211_eid_gann GANN帧,指定网关公告信息
+* @param e_ieee80211_eid_rann RANN帧,指定根公告信息
+* @param e_ieee80211_eid_ext_capability 扩展能力帧,指定扩展能力信息
+* @param e_ieee80211_eid_preq PREQ帧,指定路径请求信息
+* @param e_ieee80211_eid_prep PREP帧,指定路径响应信息
+* @param e_ieee80211_eid_perr PERR帧,指定路径错误信息
+* @param e_ieee80211_eid_pxu PXU帧,指定代理更新信息
+* @param e_ieee80211_eid_pxuc PXUC帧,指定代理更新确认信息
+* @param e_ieee80211_eid_auth_mesh_peer_exch 认证Mesh对等交换帧,指定Mesh对等认证交换
+* @param e_ieee80211_eid_mic MIC帧,指定消息完整性校验
+* @param e_ieee80211_eid_destination_uri 目标URI帧,指定目标统一资源标识符
+* @param e_ieee80211_eid_uapsd_coex UAPSD共存帧,指定非计划自动省电传输共存
+* @param e_ieee80211_eid_wakeup_schedule 唤醒调度帧,指定唤醒调度信息
+* @param e_ieee80211_eid_ext_schedule 扩展调度帧,指定扩展调度信息
+* @param e_ieee80211_eid_sta_availability STA可用性帧,指定站点可用性信息
+* @param e_ieee80211_eid_dmg_tspec DMG TSPEC帧,指定定向多千兆流量规范
+* @param e_ieee80211_eid_dmg_at DMG AT帧,指定定向多千兆接入时间
+* @param e_ieee80211_eid_dmg_cap DMG能力帧,指定定向多千兆能力
+* @param e_ieee80211_eid_cisco_vendor_specific Cisco厂商特定帧,指定Cisco特定信息
+* @param e_ieee80211_eid_dmg_operation DMG操作帧,指定定向多千兆操作参数
+* @param e_ieee80211_eid_dmg_bss_param_change DMG BSS参数变更帧,指定定向多千兆BSS参数变更
+* @param e_ieee80211_eid_dmg_beam_refinement DMG波束优化帧,指定定向多千兆波束优化
+* @param e_ieee80211_eid_channel_measure_feedback 信道测量反馈帧,指定信道测量反馈信息
+* @param e_ieee80211_eid_awake_window 唤醒窗口帧,指定唤醒窗口信息
+* @param e_ieee80211_eid_multi_band 多频段帧,指定多频段操作信息
+* @param e_ieee80211_eid_addba_ext ADDBA扩展帧,指定添加块确认扩展信息
+* @param e_ieee80211_eid_next_pcp_list 下个PCP列表帧,指定下个PCP列表信息
+* @param e_ieee80211_eid_pcp_handover PCP切换帧,指定PCP切换信息
+* @param e_ieee80211_eid_dmg_link_margin DMG链接余量帧,指定定向多千兆链接余量
+* @param e_ieee80211_eid_switching_stream 切换流帧,指定切换流信息
+* @param e_ieee80211_eid_session_transition 会话转换帧,指定会话转换信息
+* @param e_ieee80211_eid_dyn_tone_pairing_report 动态音调配对报告帧,指定动态音调配对报告
+* @param e_ieee80211_eid_cluster_report 集群报告帧,指定集群报告信息
+* @param e_ieee80211_eid_relay_cap 中继能力帧,指定中继能力信息
+* @param e_ieee80211_eid_relay_xfer_param_set 中继传输参数集帧,指定中继传输参数集
+* @param e_ieee80211_eid_beam_link_maint 波束链接维护帧,指定波束链接维护信息
+* @param e_ieee80211_eid_multiple_mac_addr 多MAC地址帧,指定多个MAC地址信息
+* @param e_ieee80211_eid_u_pid U-PID帧,指定用户优先级标识符
+* @param e_ieee80211_eid_dmg_link_adapt_ack DMG链接适应确认帧,指定定向多千兆链接适应确认
+* @param e_ieee80211_eid_mccaop_adv_overview MCCAOP广告概览帧,指定Mesh协调访问机会广告概览
+* @param e_ieee80211_eid_quiet_period_req 安静期请求帧,请求安静期信息
+* @param e_ieee80211_eid_quiet_period_resp 安静期响应帧,响应安静期请求
+* @param e_ieee80211_eid_epac_policy EPAC策略帧,指定扩展物理层接入控制策略
+* @param e_ieee80211_eid_clister_time_off 集群时间关闭帧,指定集群时间关闭信息
+* @param e_ieee80211_eid_inter_ac_prio AC间优先级帧,指定访问类别间优先级
+* @param e_ieee80211_eid_scs_descriptor SCS描述符帧,指定流分类服务描述符
+* @param e_ieee80211_eid_qload_report Q负载报告帧,指定QoS负载报告
+* @param e_ieee80211_eid_hcca_txop_update_count HCCA TXOP更新计数帧,指定HCCA传输机会更新计数
+* @param e_ieee80211_eid_hl_stream_id HL流ID帧,指定高优先级流标识符
+* @param e_ieee80211_eid_gcr_group_addr GCR组地址帧,指定组播确认组地址
+* @param e_ieee80211_eid_antenna_sector_id_pattern 天线扇区ID模式帧,指定天线扇区ID模式
+* @param e_ieee80211_eid_vht_capability VHT能力帧,指定超高吞吐量(802.11ac)能力
+* @param e_ieee80211_eid_vht_operation VHT操作帧,指定超高吞吐量操作参数
+* @param e_ieee80211_eid_extended_bss_load 扩展BSS负载帧,指定扩展BSS负载信息
+* @param e_ieee80211_eid_wide_bw_channel_switch 宽带信道切换帧,指定宽带信道切换信息
+* @param e_ieee80211_eid_vht_tx_power_envelope VHT传输功率包络帧,指定超高吞吐量传输功率包络
+* @param e_ieee80211_eid_channel_switch_wrapper 信道切换包装帧,包装信道切换信息
+* @param e_ieee80211_eid_aid AID帧,指定关联标识符
+* @param e_ieee80211_eid_quiet_channel 安静信道帧,指定安静信道信息
+* @param e_ieee80211_eid_opmode_notif 操作模式通知帧,通知操作模式变更
+* @param e_ieee80211_eid_reduced_neighbor_report 简化邻居报告帧,指定简化邻居报告信息
+* @param e_ieee80211_eid_aid_request AID请求帧,请求关联标识符
+* @param e_ieee80211_eid_aid_response AID响应帧,响应关联标识符请求
+* @param e_ieee80211_eid_s1g_bcn_compat S1G信标兼容帧,指定S1G信标兼容信息
+* @param e_ieee80211_eid_s1g_short_bcn_interval S1G短信标间隔帧,指定S1G短信标间隔
+* @param e_ieee80211_eid_s1g_capabilities S1G能力帧,指定S1G(802.11ah)能力
+* @param e_ieee80211_eid_vendor_specific 厂商特定帧,指定厂商自定义信息
+* @param e_ieee80211_eid_qos_parameter QoS参数帧,指定服务质量参数
+* @param e_ieee80211_eid_s1g_operation S1G操作帧,指定S1G操作参数
+* @param e_ieee80211_eid_cag_number CAG编号帧,指定信道接入组编号
+* @param e_ieee80211_eid_ap_csn AP CSN帧,指定AP信道序列号
+* @param e_ieee80211_eid_fils_indication FILS指示帧,指定快速初始链接设置指示
+* @param e_ieee80211_eid_dils DILS帧,指定分布式初始链接设置
+* @param e_ieee80211_eid_fragment 分片帧,指定分片信息元素
+* @param e_ieee80211_eid_rsnx RSNX帧,指定扩展健壮安全网络信息
+* @param e_ieee80211_eid_extension 扩展帧,指定扩展信息元素(后续EID由次字节定义)
+* @note 部分EID值保留或特定于厂商实现,参考IEEE 802.11标准,本协议栈控制和管理帧结
+* 		构较为固定,//!没有兼容完整的802.11n标准
+*/
+typedef enum
+{
+   e_ieee80211_eid_ssid = 0,						   // SSID
+   e_ieee80211_eid_supp_rates = 1,					   // 支持速率
+   e_ieee80211_eid_fh_params = 2,					   // FH参数(保留)
+   e_ieee80211_eid_ds_params = 3,					   // DS参数
+   e_ieee80211_eid_cf_params = 4,					   // CF参数
+   e_ieee80211_eid_tim = 5,						   // TIM
+   e_ieee80211_eid_ibss_params = 6,				   // IBSS参数
+   e_ieee80211_eid_country = 7,					   // 国家信息
+   e_ieee80211_eid_cat_slot_table = 8,				   // CAT时隙表
+   e_ieee80211_eid_request = 10,					   // 请求信息
+   e_ieee80211_eid_qbss_load = 11,					   // QBSS负载
+   e_ieee80211_eid_edca_param_set = 12,			   // EDCA参数集
+   e_ieee80211_eid_tspec = 13,						   // TSPEC
+   e_ieee80211_eid_tclas = 14,						   // TCLAS
+   e_ieee80211_eid_schedule = 15,					   // 调度
+   e_ieee80211_eid_challenge = 16,					   // 挑战文本
+   e_ieee80211_eid_pwr_constraint = 32,			   // 功率约束
+   e_ieee80211_eid_pwr_capability = 33,			   // 功率能力
+   e_ieee80211_eid_tpc_request = 34,				   // TPC请求
+   e_ieee80211_eid_tpc_report = 35,				   // TPC报告
+   e_ieee80211_eid_supported_channels = 36,		   // 支持信道
+   e_ieee80211_eid_channel_switch = 37,			   // 信道切换
+   e_ieee80211_eid_measure_request = 38,			   // 测量请求
+   e_ieee80211_eid_measure_report = 39,			   // 测量报告
+   e_ieee80211_eid_quiet = 40,						   // 安静
+   e_ieee80211_eid_ibss_dfs = 41,					   // IBSS DFS
+   e_ieee80211_eid_erp_info = 42,					   // ERP信息
+   e_ieee80211_eid_ts_delay = 43,					   // TS延迟
+   e_ieee80211_eid_tclas_processing = 44,			   // TCLAS处理
+   e_ieee80211_eid_ht_capability = 45,				   // HT能力
+   e_ieee80211_eid_qos_capa = 46,					   // QoS能力
+   e_ieee80211_eid_rsn = 48,						   // RSN
+   e_ieee80211_eid_802_15_coex = 49,				   // 802.15共存
+   e_ieee80211_eid_ext_supp_rates = 50,			   // 扩展支持速率
+   e_ieee80211_eid_ap_chan_report = 51,			   // AP信道报告
+   e_ieee80211_eid_neighbor_report = 52,			   // 邻居报告
+   e_ieee80211_eid_rcpi = 53,						   // RCPI
+   e_ieee80211_eid_mobility_domain = 54,			   // 移动域
+   e_ieee80211_eid_fast_bss_transition = 55,		   // 快速BSS转换
+   e_ieee80211_eid_timeout_interval = 56,			   // 超时间隔
+   e_ieee80211_eid_ric_data = 57,					   // RIC数据
+   e_ieee80211_eid_dse_registered_location = 58,	   // DSE注册位置
+   e_ieee80211_eid_supported_regulatory_classes = 59, // 支持监管类
+   e_ieee80211_eid_ext_chanswitch_ann = 60,		   // 扩展信道切换公告
+   e_ieee80211_eid_ht_operation = 61,				   // HT操作
+   e_ieee80211_eid_secondary_channel_offset = 62,	   // 次信道偏移
+   e_ieee80211_eid_bss_avg_access_delay = 63,		   // BSS平均访问延迟
+   e_ieee80211_eid_antenna_info = 64,				   // 天线信息
+   e_ieee80211_eid_rsni = 65,						   // RSNI
+   e_ieee80211_eid_measurement_pilot_tx_info = 66,	   // 测量导频传输信息
+   e_ieee80211_eid_bss_available_capacity = 67,	   // BSS可用容量
+   e_ieee80211_eid_bss_ac_access_delay = 68,		   // BSS AC访问延迟
+   e_ieee80211_eid_time_advertisement = 69,		   // 时间公告
+   e_ieee80211_eid_rrm_enabled_capabilities = 70,	   // RRM启用能力
+   e_ieee80211_eid_multiple_bssid = 71,			   // 多BSSID
+   e_ieee80211_eid_bss_coex_2040 = 72,				   // BSS 20/40共存
+   e_ieee80211_eid_bss_intolerant_chl_report = 73,	   // BSS不容忍信道报告
+   e_ieee80211_eid_overlap_bss_scan_param = 74,	   // 重叠BSS扫描参数
+   e_ieee80211_eid_ric_descriptor = 75,			   // RIC描述符
+   e_ieee80211_eid_mmie = 76,						   // MMIE
+   e_ieee80211_eid_assoc_comeback_time = 77,		   // 关联返回时间
+   e_ieee80211_eid_event_request = 78,				   // 事件请求
+   e_ieee80211_eid_event_report = 79,				   // 事件报告
+   e_ieee80211_eid_diagnostic_request = 80,		   // 诊断请求
+   e_ieee80211_eid_diagnostic_report = 81,			   // 诊断报告
+   e_ieee80211_eid_location_params = 82,			   // 位置参数
+   e_ieee80211_eid_non_tx_bssid_cap = 83,			   // 非传输BSSID能力
+   e_ieee80211_eid_ssid_list = 84,					   // SSID列表
+   e_ieee80211_eid_multi_bssid_idx = 85,			   // 多BSSID索引
+   e_ieee80211_eid_fms_descriptor = 86,			   // FMS描述符
+   e_ieee80211_eid_fms_request = 87,				   // FMS请求
+   e_ieee80211_eid_fms_response = 88,				   // FMS响应
+   e_ieee80211_eid_qos_traffic_capa = 89,			   // QoS流量能力
+   e_ieee80211_eid_bss_max_idle_period = 90,		   // BSS最大空闲周期
+   e_ieee80211_eid_tsf_request = 91,				   // TSF请求
+   e_ieee80211_eid_tsf_resposne = 92,				   // TSF响应
+   e_ieee80211_eid_wnm_sleep_mode = 93,			   // WNM睡眠模式
+   e_ieee80211_eid_tim_bcast_req = 94,				   // TIM广播请求
+   e_ieee80211_eid_tim_bcast_resp = 95,			   // TIM广播响应
+   e_ieee80211_eid_coll_if_report = 96,			   // 冲突干扰报告
+   e_ieee80211_eid_channel_usage = 97,				   // 信道使用
+   e_ieee80211_eid_time_zone = 98,					   // 时区
+   e_ieee80211_eid_dms_request = 99,				   // DMS请求
+   e_ieee80211_eid_dms_response = 100,				   // DMS响应
+   e_ieee80211_eid_link_id = 101,					   // 链接ID
+   e_ieee80211_eid_wakeup_schedul = 102,			   // 唤醒调度
+   e_ieee80211_eid_chan_switch_timing = 104,		   // 信道切换定时
+   e_ieee80211_eid_pti_control = 105,				   // PTI控制
+   e_ieee80211_eid_tpu_buffer_status = 106,		   // TPU缓冲状态
+   e_ieee80211_eid_interworking = 107,				   // 互操作
+   e_ieee80211_eid_advertisement_protocol = 108,	   // 广告协议
+   e_ieee80211_eid_expedited_bw_req = 109,			   // 加速带宽请求
+   e_ieee80211_eid_qos_map_set = 110,				   // QoS映射集
+   e_ieee80211_eid_roaming_consortium = 111,		   // 漫游联盟
+   e_ieee80211_eid_emergency_alert_id = 112,		   // 紧急警报ID
+   e_ieee80211_eid_mesh_config = 113,				   // Mesh配置
+   e_ieee80211_eid_mesh_id = 114,					   // Mesh ID
+   e_ieee80211_eid_link_metric_report = 115,		   // 链接度量报告
+   e_ieee80211_eid_congestion_notification = 116,	   // 拥塞通知
+   e_ieee80211_eid_peer_mgmt = 117,				   // 对等管理
+   e_ieee80211_eid_chan_switch_param = 118,		   // 信道切换参数
+   e_ieee80211_eid_mesh_awake_window = 119,		   // Mesh唤醒窗口
+   e_ieee80211_eid_beacon_timing = 120,			   // 信标定时
+   e_ieee80211_eid_mccaop_setup_req = 121,			   // MCCAOP设置请求
+   e_ieee80211_eid_mccaop_setup_resp = 122,		   // MCCAOP设置响应
+   e_ieee80211_eid_mccaop_advert = 123,			   // MCCAOP广告
+   e_ieee80211_eid_mccaop_teardown = 124,			   // MCCAOP拆除
+   e_ieee80211_eid_gann = 125,						   // GANN
+   e_ieee80211_eid_rann = 126,						   // RANN
+   e_ieee80211_eid_ext_capability = 127,			   // 扩展能力
+   e_ieee80211_eid_preq = 130,						   // PREQ
+   e_ieee80211_eid_prep = 131,						   // PREP
+   e_ieee80211_eid_perr = 132,						   // PERR
+   e_ieee80211_eid_pxu = 137,						   // PXU
+   e_ieee80211_eid_pxuc = 138,						   // PXUC
+   e_ieee80211_eid_auth_mesh_peer_exch = 139,		   // 认证Mesh对等交换
+   e_ieee80211_eid_mic = 140,						   // MIC
+   e_ieee80211_eid_destination_uri = 141,			   // 目标URI
+   e_ieee80211_eid_uapsd_coex = 142,				   // UAPSD共存
+   e_ieee80211_eid_wakeup_schedule = 143,			   // 唤醒调度
+   e_ieee80211_eid_ext_schedule = 144,				   // 扩展调度
+   e_ieee80211_eid_sta_availability = 145,			   // STA可用性
+   e_ieee80211_eid_dmg_tspec = 146,				   // DMG TSPEC
+   e_ieee80211_eid_dmg_at = 147,					   // DMG AT
+   e_ieee80211_eid_dmg_cap = 148,					   // DMG能力
+   e_ieee80211_eid_cisco_vendor_specific = 150,	   // Cisco厂商特定
+   e_ieee80211_eid_dmg_operation = 151,			   // DMG操作
+   e_ieee80211_eid_dmg_bss_param_change = 152,		   // DMG BSS参数变更
+   e_ieee80211_eid_dmg_beam_refinement = 153,		   // DMG波束优化
+   e_ieee80211_eid_channel_measure_feedback = 154,	   // 信道测量反馈
+   e_ieee80211_eid_awake_window = 157,				   // 唤醒窗口
+   e_ieee80211_eid_multi_band = 158,				   // 多频段
+   e_ieee80211_eid_addba_ext = 159,				   // ADDBA扩展
+   e_ieee80211_eid_next_pcp_list = 160,			   // 下个PCP列表
+   e_ieee80211_eid_pcp_handover = 161,				   // PCP切换
+   e_ieee80211_eid_dmg_link_margin = 162,			   // DMG链接余量
+   e_ieee80211_eid_switching_stream = 163,			   // 切换流
+   e_ieee80211_eid_session_transition = 164,		   // 会话转换
+   e_ieee80211_eid_dyn_tone_pairing_report = 165,	   // 动态音调配对报告
+   e_ieee80211_eid_cluster_report = 166,			   // 集群报告
+   e_ieee80211_eid_relay_cap = 167,				   // 中继能力
+   e_ieee80211_eid_relay_xfer_param_set = 168,		   // 中继传输参数集
+   e_ieee80211_eid_beam_link_maint = 169,			   // 波束链接维护
+   e_ieee80211_eid_multiple_mac_addr = 170,		   // 多MAC地址
+   e_ieee80211_eid_u_pid = 171,					   // U-PID
+   e_ieee80211_eid_dmg_link_adapt_ack = 172,		   // DMG链接适应确认
+   e_ieee80211_eid_mccaop_adv_overview = 174,		   // MCCAOP广告概览
+   e_ieee80211_eid_quiet_period_req = 175,			   // 安静期请求
+   e_ieee80211_eid_quiet_period_resp = 177,		   // 安静期响应
+   e_ieee80211_eid_epac_policy = 182,				   // EPAC策略
+   e_ieee80211_eid_clister_time_off = 183,			   // 集群时间关闭
+   e_ieee80211_eid_inter_ac_prio = 184,			   // AC间优先级
+   e_ieee80211_eid_scs_descriptor = 185,			   // SCS描述符
+   e_ieee80211_eid_qload_report = 186,				   // Q负载报告
+   e_ieee80211_eid_hcca_txop_update_count = 187,	   // HCCA TXOP更新计数
+   e_ieee80211_eid_hl_stream_id = 188,				   // HL流ID
+   e_ieee80211_eid_gcr_group_addr = 189,			   // GCR组地址
+   e_ieee80211_eid_antenna_sector_id_pattern = 190,   // 天线扇区ID模式
+   e_ieee80211_eid_vht_capability = 191,			   // VHT能力
+   e_ieee80211_eid_vht_operation = 192,			   // VHT操作
+   e_ieee80211_eid_extended_bss_load = 193,		   // 扩展BSS负载
+   e_ieee80211_eid_wide_bw_channel_switch = 194,	   // 宽带信道切换
+   e_ieee80211_eid_vht_tx_power_envelope = 195,	   // VHT传输功率包络
+   e_ieee80211_eid_channel_switch_wrapper = 196,	   // 信道切换包装
+   e_ieee80211_eid_aid = 197,						   // AID
+   e_ieee80211_eid_quiet_channel = 198,			   // 安静信道
+   e_ieee80211_eid_opmode_notif = 199,				   // 操作模式通知
+   e_ieee80211_eid_reduced_neighbor_report = 201,	   // 简化邻居报告
+   e_ieee80211_eid_aid_request = 210,				   // AID请求
+   e_ieee80211_eid_aid_response = 211,				   // AID响应
+   e_ieee80211_eid_s1g_bcn_compat = 213,			   // S1G信标兼容
+   e_ieee80211_eid_s1g_short_bcn_interval = 214,	   // S1G短信标间隔
+   e_ieee80211_eid_s1g_capabilities = 217,			   // S1G能力
+   e_ieee80211_eid_vendor_specific = 221,			   // 厂商特定
+   e_ieee80211_eid_qos_parameter = 222,			   // QoS参数
+   e_ieee80211_eid_s1g_operation = 232,			   // S1G操作
+   e_ieee80211_eid_cag_number = 237,				   // CAG编号
+   e_ieee80211_eid_ap_csn = 239,					   // AP CSN
+   e_ieee80211_eid_fils_indication = 240,			   // FILS指示
+   e_ieee80211_eid_dils = 241,						   // DILS
+   e_ieee80211_eid_fragment = 242,					   // 分片
+   e_ieee80211_eid_rsnx = 244,						   // RSNX
+   e_ieee80211_eid_extension = 255					   // 扩展
+} ieee80211_eid_t;
+
+
+
+/**
+* @brief IEEE 802.11原因码（Reason Code）枚举
+* @param e_ieee80211_reason_unspecified 未指定原因,通用的未说明原因
+* @param e_ieee80211_reason_prev_auth_not_valid 前次认证无效,之前的认证不再有效
+* @param e_ieee80211_reason_deauth_leaving 去认证因离开,站点主动离开网络
+* @param e_ieee80211_reason_disassoc_due_to_inactivity 去关联因不活跃,站点长时间未活动
+* @param e_ieee80211_reason_disassoc_ap_busy 去关联因AP繁忙,接入点无法处理更多连接
+* @param e_ieee80211_reason_class2_frame_from_nonauth_sta Class 2帧来自未认证站点,未认证站点发送管理帧
+* @param e_ieee80211_reason_class3_frame_from_nonassoc_sta Class 3帧来自未关联站点,未关联站点发送数据帧
+* @param e_ieee80211_reason_disassoc_sta_has_left 去关联因站点已离开,站点已离开网络
+* @param e_ieee80211_reason_sta_req_assoc_without_auth 站点请求关联未认证,站点未认证即请求关联
+* @param e_ieee80211_reason_disassoc_bad_power 去关联因功率不足,站点功率能力不符(802.11h)
+* @param e_ieee80211_reason_disassoc_bad_supp_chan 去关联因不支持信道,站点不支持当前信道(802.11h)
+* @param e_ieee80211_reason_invalid_ie 无效信息元素,信息元素格式或内容错误(802.11i)
+* @param e_ieee80211_reason_mic_failure MIC失败,消息完整性校验失败(802.11i)
+* @param e_ieee80211_reason_4way_handshake_timeout 四次握手超时,WPA/WPA2四次握手超时(802.11i)
+* @param e_ieee80211_reason_group_key_handshake_timeout 组密钥握手超时,组密钥更新超时(802.11i)
+* @param e_ieee80211_reason_ie_different 信息元素不一致,站点与AP的信息元素不匹配(802.11i)
+* @param e_ieee80211_reason_invalid_group_cipher 无效组加密方式,组加密算法不受支持(802.11i)
+* @param e_ieee80211_reason_invalid_pairwise_cipher 无效成对加密方式,成对加密算法不受支持(802.11i)
+* @param e_ieee80211_reason_invalid_akmp 无效AKMP,认证密钥管理协议不受支持(802.11i)
+* @param e_ieee80211_reason_unsupp_rsn_version 不支持的RSN版本,健壮安全网络版本不受支持(802.11i)
+* @param e_ieee80211_reason_invalid_rsn_ie_cap 无效RSN能力,RSN信息元素能力字段无效(802.11i)
+* @param e_ieee80211_reason_ieee8021x_failed IEEE 802.1X认证失败,认证过程失败(802.11i)
+* @param e_ieee80211_reason_cipher_suite_rejected 加密套件被拒绝,加密套件被安全策略拒绝(802.11i)
+* @param e_ieee80211_reason_tdls_teardown_unreachable TDLS拆除因不可达,TDLS对端不可达(802.11z)
+* @param e_ieee80211_reason_tdls_teardown_unspecified TDLS拆除未指定原因,TDLS拆除通用原因(802.11z)
+* @param e_ieee80211_reason_disassoc_unspecified_qos 未指定QoS原因,QoS相关未说明原因(802.11e)
+* @param e_ieee80211_reason_disassoc_qap_no_bandwidth 去关联因QAP无带宽,QoS AP带宽不足(802.11e)
+* @param e_ieee80211_reason_disassoc_low_ack 去关联因低ACK,ACK响应率过低(802.11e)
+* @param e_ieee80211_reason_disassoc_qap_exceed_txop 去关联因QAP超TXOP,QoS AP超出传输机会(802.11e)
+* @param e_ieee80211_reason_qsta_leave_qbss QSTA离开QBSS,QoS站点离开QoS BSS(802.11e)
+* @param e_ieee80211_reason_qsta_not_use QSTA不使用,QoS机制未被站点使用(802.11e)
+* @param e_ieee80211_reason_qsta_require_setup QSTA需设置,QoS站点需要重新设置(802.11e)
+* @param e_ieee80211_reason_qsta_timeout QSTA超时,QoS站点操作超时(802.11e)
+* @param e_ieee80211_reason_qsta_cipher_not_supp QSTA不支持加密,QoS站点不支持指定加密(802.11e)
+* @param e_ieee80211_reason_mesh_peer_canceled Mesh对端取消,Mesh对端取消连接(802.11s)
+* @param e_ieee80211_reason_mesh_max_peers Mesh最大对端,超过Mesh网络对端上限(802.11s)
+* @param e_ieee80211_reason_mesh_config Mesh配置错误,Mesh网络配置不正确(802.11s)
+* @param e_ieee80211_reason_mesh_close Mesh关闭,Mesh网络关闭连接(802.11s)
+* @param e_ieee80211_reason_mesh_max_retries Mesh最大重试,Mesh连接达到最大重试次数(802.11s)
+* @param e_ieee80211_reason_mesh_confirm_timeout Mesh确认超时,Mesh确认过程超时(802.11s)
+* @param e_ieee80211_reason_mesh_invalid_gtk Mesh无效GTK,Mesh组临时密钥无效(802.11s)
+* @param e_ieee80211_reason_mesh_inconsistent_param Mesh参数不一致,Mesh参数不匹配(802.11s)
+* @param e_ieee80211_reason_mesh_invalid_security Mesh无效安全性,Mesh安全配置无效(802.11s)
+* @param e_ieee80211_reason_mesh_path_error Mesh路径错误,Mesh路径选择失败(802.11s)
+* @param e_ieee80211_reason_mesh_path_noforward Mesh路径无转发,Mesh路径无法转发(802.11s)
+* @param e_ieee80211_reason_mesh_path_dest_unreachable Mesh路径目标不可达,Mesh目标不可达(802.11s)
+* @param e_ieee80211_reason_mac_exists_in_mbss MAC存在于MBSS,MAC地址已在Mesh BSS中(802.11s)
+* @param e_ieee80211_reason_mesh_chan_regulatory Mesh信道监管,Mesh信道不符合监管要求(802.11s)
+* @param e_ieee80211_reason_mesh_chan Mesh信道问题,Mesh信道配置错误(802.11s)
+* @note 原因码用于去认证(Deauthentication)和去关联(Disassociation)帧，参考IEEE 802.11标准
+*/
+typedef enum ieee_80211_reason_code
+{
+   e_ieee80211_reason_unspecified = 1,					   // 未指定原因
+   e_ieee80211_reason_prev_auth_not_valid = 2,			   // 前次认证无效
+   e_ieee80211_reason_deauth_leaving = 3,				   // 去认证因离开
+   e_ieee80211_reason_disassoc_due_to_inactivity = 4,	   // 去关联因不活跃
+   e_ieee80211_reason_disassoc_ap_busy = 5,			   // 去关联因AP繁忙
+   e_ieee80211_reason_class2_frame_from_nonauth_sta = 6,  // Class 2帧来自未认证站点
+   e_ieee80211_reason_class3_frame_from_nonassoc_sta = 7, // Class 3帧来自未关联站点
+   e_ieee80211_reason_disassoc_sta_has_left = 8,		   // 去关联因站点已离开
+   e_ieee80211_reason_sta_req_assoc_without_auth = 9,	   // 站点请求关联未认证
+   /* 802.11h */
+   e_ieee80211_reason_disassoc_bad_power = 10,		// 去关联因功率不足
+   e_ieee80211_reason_disassoc_bad_supp_chan = 11, // 去关联因不支持信道
+   /* 802.11i */
+   e_ieee80211_reason_invalid_ie = 13,					 // 无效信息元素
+   e_ieee80211_reason_mic_failure = 14,				 // MIC失败
+   e_ieee80211_reason_4way_handshake_timeout = 15,		 // 四次握手超时
+   e_ieee80211_reason_group_key_handshake_timeout = 16, // 组密钥握手超时
+   e_ieee80211_reason_ie_different = 17,				 // 信息元素不一致
+   e_ieee80211_reason_invalid_group_cipher = 18,		 // 无效组加密方式
+   e_ieee80211_reason_invalid_pairwise_cipher = 19,	 // 无效成对加密方式
+   e_ieee80211_reason_invalid_akmp = 20,				 // 无效AKMP
+   e_ieee80211_reason_unsupp_rsn_version = 21,			 // 不支持的RSN版本
+   e_ieee80211_reason_invalid_rsn_ie_cap = 22,			 // 无效RSN能力
+   e_ieee80211_reason_ieee8021x_failed = 23,			 // IEEE 802.1X认证失败
+   e_ieee80211_reason_cipher_suite_rejected = 24,		 // 加密套件被拒绝
+   /* TDLS (802.11z) */
+   e_ieee80211_reason_tdls_teardown_unreachable = 25, // TDLS拆除因不可达
+   e_ieee80211_reason_tdls_teardown_unspecified = 26, // TDLS拆除未指定原因
+   /* 802.11e */
+   e_ieee80211_reason_disassoc_unspecified_qos = 32,  // 未指定QoS原因
+   e_ieee80211_reason_disassoc_qap_no_bandwidth = 33, // 去关联因QAP无带宽
+   e_ieee80211_reason_disassoc_low_ack = 34,		   // 去关联因低ACK
+   e_ieee80211_reason_disassoc_qap_exceed_txop = 35,  // 去关联因QAP超TXOP
+   e_ieee80211_reason_qsta_leave_qbss = 36,		   // QSTA离开QBSS
+   e_ieee80211_reason_qsta_not_use = 37,			   // QSTA不使用
+   e_ieee80211_reason_qsta_require_setup = 38,		   // QSTA需设置
+   e_ieee80211_reason_qsta_timeout = 39,			   // QSTA超时
+   e_ieee80211_reason_qsta_cipher_not_supp = 45,	   // QSTA不支持加密
+   /* 802.11s */
+   e_ieee80211_reason_mesh_peer_canceled = 52,			// Mesh对端取消
+   e_ieee80211_reason_mesh_max_peers = 53,				// Mesh最大对端
+   e_ieee80211_reason_mesh_config = 54,				// Mesh配置错误
+   e_ieee80211_reason_mesh_close = 55,					// Mesh关闭
+   e_ieee80211_reason_mesh_max_retries = 56,			// Mesh最大重试
+   e_ieee80211_reason_mesh_confirm_timeout = 57,		// Mesh确认超时
+   e_ieee80211_reason_mesh_invalid_gtk = 58,			// Mesh无效GTK
+   e_ieee80211_reason_mesh_inconsistent_param = 59,	// Mesh参数不一致
+   e_ieee80211_reason_mesh_invalid_security = 60,		// Mesh无效安全性
+   e_ieee80211_reason_mesh_path_error = 61,			// Mesh路径错误
+   e_ieee80211_reason_mesh_path_noforward = 62,		// Mesh路径无转发
+   e_ieee80211_reason_mesh_path_dest_unreachable = 63, // Mesh路径目标不可达
+   e_ieee80211_reason_mac_exists_in_mbss = 64,			// MAC存在于MBSS
+   e_ieee80211_reason_mesh_chan_regulatory = 65,		// Mesh信道监管
+   e_ieee80211_reason_mesh_chan = 66					// Mesh信道问题
+} ieee80211_reason_code_t;
+
+
+/**
+* @brief IEEE 802.11状态码（Status Code）枚举
+* @param e_ieee80211_status_success 成功,操作成功完成
+* @param e_ieee80211_status_unspecified_failure 未指定失败,通用的未说明失败原因
+* @param e_ieee80211_status_caps_unsupported 不支持的能力,站点能力不受支持
+* @param e_ieee80211_status_reassoc_no_assoc 重关联无关联,站点未关联即请求重关联
+* @param e_ieee80211_status_assoc_denied_unspec 关联被拒未指定原因,关联请求被拒绝但未说明原因
+* @param e_ieee80211_status_not_supported_auth_alg 不支持的认证算法,认证算法不受支持
+* @param e_ieee80211_status_unknown_auth_transaction 未知认证事务,认证事务序列未知
+* @param e_ieee80211_status_challenge_fail 挑战失败,认证挑战响应失败
+* @param e_ieee80211_status_auth_timeout 认证超时,认证过程超时
+* @param e_ieee80211_status_ap_unable_to_handle_new_sta AP无法处理新站点,接入点容量不足
+* @param e_ieee80211_status_assoc_denied_rates 关联被拒因速率,站点速率不受支持
+* @param e_ieee80211_status_assoc_denied_noshortpreamble 关联被拒因无短前导,站点不支持短前导(802.11b)
+* @param e_ieee80211_status_assoc_denied_nopbcc 关联被拒因无PBCC,站点不支持PBCC调制(802.11b)
+* @param e_ieee80211_status_assoc_denied_noagility 关联被拒因无敏捷性,站点不支持信道敏捷性(802.11b)
+* @param e_ieee80211_status_assoc_denied_nospectrum 关联被拒因无频谱,频谱管理能力不足(802.11h)
+* @param e_ieee80211_status_assoc_rejected_bad_power 关联被拒因功率不良,功率能力不符(802.11h)
+* @param e_ieee80211_status_assoc_rejected_bad_supp_chan 关联被拒因信道不支持,信道不受支持(802.11h)
+* @param e_ieee80211_status_assoc_denied_noshorttime 关联被拒因无短时隙,站点不支持短时隙(802.11g)
+* @param e_ieee80211_status_assoc_denied_nodsssofdm 关联被拒因无DSSS-OFDM,站点不支持DSSS-OFDM(802.11g)
+* @param e_ieee80211_status_assoc_rejected_temporarily 关联暂时被拒,暂时拒绝关联请求(802.11w)
+* @param e_ieee80211_status_robust_mgmt_frame_policy_violation 健壮管理帧策略违规,违反管理帧保护策略(802.11w)
+* @param e_ieee80211_status_invalid_ie 无效信息元素,信息元素格式或内容错误(802.11i)
+* @param e_ieee80211_status_invalid_group_cipher 无效组加密方式,组加密算法不受支持(802.11i)
+* @param e_ieee80211_status_invalid_pairwise_cipher 无效成对加密方式,成对加密算法不受支持(802.11i)
+* @param e_ieee80211_status_invalid_akmp 无效AKMP,认证密钥管理协议不受支持(802.11i)
+* @param e_ieee80211_status_unsupp_rsn_version 不支持的RSN版本,健壮安全网络版本不受支持(802.11i)
+* @param e_ieee80211_status_invalid_rsn_ie_cap 无效RSN能力,RSN信息元素能力字段无效(802.11i)
+* @param e_ieee80211_status_cipher_suite_rejected 加密套件被拒绝,加密套件被安全策略拒绝(802.11i)
+* @param e_ieee80211_status_unspecified_qos 未指定QoS失败,QoS相关未说明失败原因(802.11e)
+* @param e_ieee80211_status_assoc_denied_nobandwidth 关联被拒因无带宽,QoS带宽不足(802.11e)
+* @param e_ieee80211_status_assoc_denied_lowack 关联被拒因低ACK,ACK响应率过低(802.11e)
+* @param e_ieee80211_status_assoc_denied_unsupp_qos 关联被拒因不支持QoS,QoS参数不受支持(802.11e)
+* @param e_ieee80211_status_request_declined 请求被拒,通用请求被拒绝(802.11e)
+* @param e_ieee80211_status_invalid_qos_param 无效QoS参数,QoS参数格式或值无效(802.11e)
+* @param e_ieee80211_status_no_direct_link 无直接链接,直接链接不可用(802.11e)
+* @param e_ieee80211_status_sta_not_present 站点不存在,目标站点不在网络中(802.11e)
+* @param e_ieee80211_status_sta_not_qsta 站点非QoS站点,站点不支持QoS功能(802.11e)
+* @param e_ieee80211_status_anti_clog_required 需要防拥塞控制,Mesh网络需要防拥塞控制(802.11s)
+* @param e_ieee80211_status_sta_no_tbtt 站点无TBTT,站点未收到目标信标传输时间(802.11s)
+* @param e_ieee80211_status_rejected_with_suggested_changes 被拒并建议更改,建议更改后重试(802.11ad)
+* @param e_ieee80211_status_rejected_for_delay_period 被拒因延迟周期,延迟周期内拒绝(802.11ad)
+* @param e_ieee80211_status_reject_with_schedule 被拒并带调度,拒绝并提供调度建议(802.11ad)
+* @param e_ieee80211_status_pending_admitting_fst_session 等待许可FST会话,FST会话等待许可(802.11ad)
+* @param e_ieee80211_status_performing_fst_now 正在执行FST,当前执行快速会话传输(802.11ad)
+* @param e_ieee80211_status_pending_gap_in_ba_window BA窗口有待处理间隙,块确认窗口有未处理数据(802.11ad)
+* @param e_ieee80211_status_reject_u_pid_setting 拒绝U-PID设置,用户优先级ID设置被拒(802.11ad)
+* @param e_ieee80211_status_reject_dse_band 拒绝DSE频段,动态频谱扩展频段被拒(802.11ad)
+* @param e_ieee80211_status_denied_with_suggested_band_and_channel 被拒并建议频段和信道,建议其他频段和信道(802.11ad)
+* @param e_ieee80211_status_denied_due_to_spectrum_management 被拒因频谱管理,频谱管理限制拒绝(802.11ad)
+* @param e_ieee80211_status_fils_authentication_failure FILS认证失败,快速初始链接设置认证失败(802.11ai)
+* @param e_ieee80211_status_unknown_authentication_server 未知认证服务器,认证服务器不可达(802.11ai)
+* @param e_ieee80211_status_sae_hash_to_element SAE哈希到元素失败,SAE认证哈希到元素过程失败(802.11ai)
+* @param e_ieee80211_status_sae_pk SAE公钥失败,SAE公钥验证失败(802.11ai)
+* @note 状态码用于关联响应(Association Response)、重关联响应(Reassociation Response)等帧，参考IEEE 802.11标准
+*/
+typedef enum
+{
+   e_ieee80211_status_success = 0,						 // 成功
+   e_ieee80211_status_unspecified_failure = 1,			 // 未指定失败
+   e_ieee80211_status_caps_unsupported = 10,			 // 不支持的能力
+   e_ieee80211_status_reassoc_no_assoc = 11,			 // 重关联无关联
+   e_ieee80211_status_assoc_denied_unspec = 12,		 // 关联被拒未指定原因
+   e_ieee80211_status_not_supported_auth_alg = 13,		 // 不支持的认证算法
+   e_ieee80211_status_unknown_auth_transaction = 14,	 // 未知认证事务
+   e_ieee80211_status_challenge_fail = 15,				 // 挑战失败
+   e_ieee80211_status_auth_timeout = 16,				 // 认证超时
+   e_ieee80211_status_ap_unable_to_handle_new_sta = 17, // AP无法处理新站点
+   e_ieee80211_status_assoc_denied_rates = 18,			 // 关联被拒因速率
+   /* 802.11b */
+   e_ieee80211_status_assoc_denied_noshortpreamble = 19, // 关联被拒因无短前导
+   e_ieee80211_status_assoc_denied_nopbcc = 20,		  // 关联被拒因无PBCC
+   e_ieee80211_status_assoc_denied_noagility = 21,		  // 关联被拒因无敏捷性
+   /* 802.11h */
+   e_ieee80211_status_assoc_denied_nospectrum = 22,	  // 关联被拒因无频谱
+   e_ieee80211_status_assoc_rejected_bad_power = 23,	  // 关联被拒因功率不良
+   e_ieee80211_status_assoc_rejected_bad_supp_chan = 24, // 关联被拒因信道不支持
+   /* 802.11g */
+   e_ieee80211_status_assoc_denied_noshorttime = 25, // 关联被拒因无短时隙
+   e_ieee80211_status_assoc_denied_nodsssofdm = 26,  // 关联被拒因无DSSS-OFDM
+   /* 802.11w */
+   e_ieee80211_status_assoc_rejected_temporarily = 30,			// 关联暂时被拒
+   e_ieee80211_status_robust_mgmt_frame_policy_violation = 31, // 健壮管理帧策略违规
+   /* 802.11i */
+   e_ieee80211_status_invalid_ie = 40,				 // 无效信息元素
+   e_ieee80211_status_invalid_group_cipher = 41,	 // 无效组加密方式
+   e_ieee80211_status_invalid_pairwise_cipher = 42, // 无效成对加密方式
+   e_ieee80211_status_invalid_akmp = 43,			 // 无效AKMP
+   e_ieee80211_status_unsupp_rsn_version = 44,		 // 不支持的RSN版本
+   e_ieee80211_status_invalid_rsn_ie_cap = 45,		 // 无效RSN能力
+   e_ieee80211_status_cipher_suite_rejected = 46,	 // 加密套件被拒绝
+   /* 802.11e */
+   e_ieee80211_status_unspecified_qos = 32,		  // 未指定QoS失败
+   e_ieee80211_status_assoc_denied_nobandwidth = 33, // 关联被拒因无带宽
+   e_ieee80211_status_assoc_denied_lowack = 34,	  // 关联被拒因低ACK
+   e_ieee80211_status_assoc_denied_unsupp_qos = 35,  // 关联被拒因不支持QoS
+   e_ieee80211_status_request_declined = 37,		  // 请求被拒
+   e_ieee80211_status_invalid_qos_param = 38,		  // 无效QoS参数
+   e_ieee80211_status_no_direct_link = 48,			  // 无直接链接
+   e_ieee80211_status_sta_not_present = 49,		  // 站点不存在
+   e_ieee80211_status_sta_not_qsta = 50,			  // 站点非QoS站点
+   /* 802.11s */
+   e_ieee80211_status_anti_clog_required = 76, // 需要防拥塞控制
+   e_ieee80211_status_sta_no_tbtt = 78,		// 站点无TBTT
+   /* 802.11ad */
+   e_ieee80211_status_rejected_with_suggested_changes = 39,		// 被拒并建议更改
+   e_ieee80211_status_rejected_for_delay_period = 47,				// 被拒因延迟周期
+   e_ieee80211_status_reject_with_schedule = 83,					// 被拒并带调度
+   e_ieee80211_status_pending_admitting_fst_session = 86,			// 等待许可FST会话
+   e_ieee80211_status_performing_fst_now = 87,						// 正在执行FST
+   e_ieee80211_status_pending_gap_in_ba_window = 88,				// BA窗口有待处理间隙
+   e_ieee80211_status_reject_u_pid_setting = 89,					// 拒绝U-PID设置
+   e_ieee80211_status_reject_dse_band = 96,						// 拒绝DSE频段
+   e_ieee80211_status_denied_with_suggested_band_and_channel = 99, // 被拒并建议频段和信道
+   e_ieee80211_status_denied_due_to_spectrum_management = 103,		// 被拒因频谱管理
+   /* 802.11ai */
+   e_ieee80211_status_fils_authentication_failure = 108,	// FILS认证失败
+   e_ieee80211_status_unknown_authentication_server = 109, // 未知认证服务器
+   e_ieee80211_status_sae_hash_to_element = 126,			// SAE哈希到元素失败
+   e_ieee80211_status_sae_pk = 127							// SAE公钥失败
+} ieee80211_status_code_t;

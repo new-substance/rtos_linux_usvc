@@ -1,0 +1,67 @@
+/**
+* @brief 物理层帧头(PHY Header)(16 字节)
+*
+* - 802.11a 标准:
+*		[ 2: 0] SIGNAL(信号字段)
+*		[ 4: 3] SERVICE(服务字段,必须为 0)
+*		[15: 5] Reserved(保留字段,建议为 0)
+*		[ N:16] MAC 负载 - MAC 帧头从第 16 字节开始
+* - 802.11n 标准:
+*		[ 2: 0] L-SIG(传统信号字段,格式与 802.11a 的 SIGNAL 相同)
+*		[ 8: 3] HT-SIG(高吞吐量信号字段)
+*		[10: 9] SERVICE(服务字段,必须为 0)
+*		[15:11] Reserved(保留字段,建议为 0)
+*		[ N:16] MAC 负载 - MAC 帧头从第 16 字节开始
+* @note
+*/
+
+/**
+* @brief PLCP信号字段结构
+* @param rate 帧的传输速率,4位(0-15)
+* @param resd 保留位,1位(必须为0)
+* @param len1 帧长度的低11位(与len2一起构成12位长度)
+* @param len2 帧长度的高1位(与len1构成12位长度)
+* @param parity 奇偶校验位,1位(用于校验SIGNAL字段的正确性)
+* @param tail 尾部,6位(用于卷积编码的尾部填充)
+* @note 结构体总大小为3字节,使用位域(bit-field)精确定义字段长度
+*/
+typedef struct
+{
+   uint16_t rate : 4;	// 速率(4位)
+   uint16_t resd : 1;	// 保留位(1位)
+   uint16_t len1 : 11; // 帧长度低11位(与len2构成12位长度)
+
+   uint8_t len2 : 1;				  // 帧长度高1位(与len1构成12位长度)
+   uint8_t parity : 1;				  // 奇偶校验位(1位)
+   uint8_t tail : 6;				  // 尾部(6位)
+} __anos_packed ieee80211_plcp_sig_t; // 3 bytes
+
+/**
+* @brief IEEE 802.11a PHY帧头结构
+* @param sig PLCP信号字段,包含帧的速率和长度信息
+* @param service 服务字段,用于同步和扩展功能
+* @param reserved 保留字段,预留11字节供未来使用
+* @note 结构体总大小为16字节
+*/
+typedef struct
+{
+   ieee80211_plcp_sig_t sig;
+   uint16_t service;
+   uint8_t reserved[11];
+} __anos_packed ieee80211_phy_hdr_11a_t; // 16 bytes;
+
+/**
+* @brief IEEE 802.11n PHY帧头结构
+* @param l_sig 传统信号字段(L-SIG),与802.11a兼容,包含速率和长度信息
+* @param ht_sig 高吞吐量信号字段(HT-SIG),6字节,包含MIMO、调制、编码等HT特有的信息
+* @param service 服务字段,功能与802.11a中的类似
+* @param reserved 保留字段,预留5字节供未来使用
+* @note 结构体总大小为16字节
+*/
+typedef struct
+{
+   ieee80211_plcp_sig_t l_sig;
+   uint8_t ht_sig[6];
+   uint16_t service;
+   uint8_t reserved[5];
+} __anos_packed ieee80211_phy_hdr_11n_t; // 16 bytes

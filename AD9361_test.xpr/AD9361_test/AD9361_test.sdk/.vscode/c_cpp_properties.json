@@ -1,0 +1,17 @@
+{
+    "configurations": [
+        {
+            "name": "Win32",
+            "includePath": [
+                "\"F:\\selfnet_new_arch\\Hybired\\driver\\amp_core\\common\\ipc\"",
+                "\"F:\\selfnet_new_arch\\Hybired\\driver\\amp_core\\common\\mailbox\""
+            ],
+            "defines": [
+                "_DEBUG",
+                "UNICODE",
+                "_UNICODE"
+            ]
+        }
+    ],
+    "version": 4
+}

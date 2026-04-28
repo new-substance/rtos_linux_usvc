@@ -1,0 +1,7 @@
+//arch = zynq; split = false; format = BIN
+the_ROM_image:
+{
+	[bootloader]/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/fsbl/Debug/fsbl.elf
+	/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/system_hw_platform_0/system.bit
+	/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/ps/uboot/u-boot.elf
+}

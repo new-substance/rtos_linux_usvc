@@ -1,0 +1,12 @@
+#-----------------------------------------------------------
+# Webtalk v2018.3 (64-bit)
+# SW Build 2405991 on Thu Dec  6 23:36:41 MST 2018
+# 
+# Start of session at: Fri Mar 20 17:26:08 2026
+# Process ID: 15121
+# Current directory: /home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/webtalk
+# Command line: wbtcv -mode batch -source sdk_webtalk.tcl
+# Log file: /home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/webtalk/webtalk.log
+# Journal file: /home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/webtalk/webtalk.jou
+#-----------------------------------------------------------
+source sdk_webtalk.tcl

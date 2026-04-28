@@ -1,0 +1,1865 @@
+diff --git anos.c anos.c
+index 5143c0a..9aef42e 100644
+--- anos.c
++++ anos.c
+@@ -206,7 +206,7 @@ extern "C"
+ 		LOCAL_PRINTF(".                                     .\n\r");
+ 
+ 		// PL全局复位
+-		//		XBSP_FCLKx_Reset(XBSP_FCLKALL_RST_MASK, 3000); // PL相关系统复位(包含9361PL部分)
++		// XBSP_FCLKx_Reset(XBSP_FCLKALL_RST_MASK, 3000); // PL相关系统复位(包含9361PL部分)
+ 
+ 		//! AD9361(With CLK) Init
+ 		//! [在初始化PL前首先初始化AAIO(FCLK0时钟域), 其次要为整个PL基带提供处理时钟,因此第一步要初始化AD9361]
+@@ -318,7 +318,7 @@ extern "C"
+ 			LOCAL_PRINTF("ERR: ANOS Netdev Init Err!\n\r");
+ 			return (ANOS_ERROR);
+ 		}
+-
++#if 0
+ 		//* Uart(reinit) & Shell
+ 		r = XBSP_PSUart_Init(XUARTPS_OPER_MODE_NORMAL);
+ 		if (r != ANOS_EOK)
+@@ -342,7 +342,7 @@ extern "C"
+ 			LOCAL_PRINTF("ERR: ANOS Shell CMD Init Error!\n\r");
+ 			return (ANOS_ERROR);
+ 		}
+-
++#endif
+ 		//* CAT & RAT 硬件初始化
+ 
+ 		r = anos_ha_lmac_hw_init();
+diff --git lscript.ld lscript.ld
+index 7f491da..b7b9424 100644
+--- lscript.ld
++++ lscript.ld
+@@ -23,11 +23,11 @@ _UNDEF_STACK_SIZE = DEFINED(_UNDEF_STACK_SIZE) ? _UNDEF_STACK_SIZE : 65536;
+ 
+ MEMORY
+ {
+-   ps7_ddr_0 : ORIGIN = 0x3C000000, LENGTH = 0xC000000
++   ps7_ddr_0 : ORIGIN = 0x30000000, LENGTH = 0xC000000
+    ps7_qspi_linear_0 : ORIGIN = 0xFC000000, LENGTH = 0x1000000
+    ps7_ram_0 : ORIGIN = 0x0, LENGTH = 0x30000
+    ps7_ram_1 : ORIGIN = 0xFFFF0000, LENGTH = 0xFE00
+-   anos_sysmp_rg  : ORIGIN = 0x3C000000, LENGTH = 0xff00000
++   anos_sysmp_rg  : ORIGIN = 0x3C000000, LENGTH = 0x4000000
+ }
+ 
+ 
+diff --git main.c main.c
+index 0996c8c..c99a488 100644
+--- main.c
++++ main.c
+@@ -27,9 +27,15 @@
+ \*---------------------------*/
+ #include <stdio.h>
+ #include "platform.h"
+-#include "xil_printf.h"
++#include "amp_printf.h"
++#include "amp_service.h"
+ #include "anos.h"
+ #include "elshell.h"
++#include "xbsp_creg.h"
++#include "xbsp_scugic.h"
++
++#include "mailbox.h"
++#include "mb_constants.h"
+ 
+ #ifdef DEBUG_LOCAL_LOG_OUTPUT
+ #undef DEBUG_LOCAL_LOG_OUTPUT
+@@ -52,6 +58,12 @@ int main(void)
+ {
+ 	anos_err_t r = ANOS_EOK;
+ 
++	r = amp_sys_init();
++	if (XST_FAILURE == r)
++	{
++		LOCAL_PRINTF("ERR: AMP INIT FAILED\n");
++	}
++
+ 	/*---------------*\
+ 	   Platform Init
+ 	\*---------------*/
+@@ -62,7 +74,7 @@ int main(void)
+ 	Xil_DCacheEnable();
+ #else
+ 	Xil_ICacheDisable();
+-	Xil_DCacheEnable();
++	Xil_DCacheDisable();
+ #endif
+ 
+ 	/*---------------*\
+@@ -77,6 +89,12 @@ int main(void)
+ 	/*---------------*\
+ 	   Usr Code Strat
+ 	\*---------------*/
++	r = mailbox_init();
++	if (XST_FAILURE == r)
++	{
++		LOCAL_PRINTF("ERR: AMP INIT FAILED\n");
++	}
++
+ 	r = ANOS_DBG_Timer_Creat();
+ 	if (r != ANOS_EOK)
+ 	{
+@@ -90,18 +108,19 @@ int main(void)
+ 		/*-------------------*\
+ 			  Usr Code End
+ 		\*-------------------*/
++
+ 		// l0: 主线程任务调度
+-		r = ANOS_Task_Dispatch();
+-		if (r != ANOS_EOK)
+-		{
+-			LOCAL_PRINTF("ERR: Task Dispatch in main Error!\n\r");
+-		}
++		 r = ANOS_Task_Dispatch();
++		 if (r != ANOS_EOK)
++		 {
++		 	LOCAL_PRINTF("ERR: Task Dispatch in main Error!\n\r");
++		 }
+ 
+ 		//* shell 处理
+-		if (ELShell_Dispatch() != e_el_eok)
+-		{
+-			LOCAL_PRINTF("ERR: ELShell Dispatch in main Error!\n\r");
+-		}
++		// if (ELShell_Dispatch() != e_el_eok)
++		// {
++		// 	LOCAL_PRINTF("ERR: ELShell Dispatch in main Error!\n\r");
++		// }
+ 	}
+ 
+ 	r = ANOS_DBG_Timer_Destroy();
+diff --git usr/anos/core/anos_usrcfg.h usr/anos/core/anos_usrcfg.h
+index 0bb2c19..19e1860 100644
+--- usr/anos/core/anos_usrcfg.h
++++ usr/anos/core/anos_usrcfg.h
+@@ -29,7 +29,7 @@
+            Include
+ \*---------------------------*/
+ // #include ".h"
+-
++#include "amp_printf.h"
+ #ifdef __cplusplus
+ extern "C"
+ {
+@@ -100,7 +100,7 @@ extern "C"
+  * 和 XBSP_SGDMA_CAT_ECHO_MOD 两个模式共同使用.另外要注意!其用此模式会改变SGDMA初始化时RX BD的内存指
+  * 向,具体为由一般的 pktd_Alloc 转变为确定分配至 g_rxPbufTest_mpd
+  */
+-#define ANOS_SGDMA_INIT_TEST_ENABLE 0
++#define ANOS_SGDMA_INIT_TEST_ENABLE 1
+ 
+ /**
+  * @brief 如果启用SGDMA初始化测试,设置的测试模式
+@@ -110,7 +110,7 @@ extern "C"
+  *        - \b XBSP_SGDMA_CAT_ECHO_MOD
+  * @note ANOS_SGDMA_INIT_TEST_ENABLE == 1 时生效,否则默认 XBSP_SGDMA_WORK_MOD
+  */
+-#define ANOS_SGDMA_INIT_TEST_MOD XBSP_SGDMA_WORK_MOD
++#define ANOS_SGDMA_INIT_TEST_MOD XBSP_SGDMA_RAT_ECHO_MOD
+ 
+ /**
+  * @brief SGDMA测试数据长度缩短因子
+@@ -144,7 +144,8 @@ extern "C"
+ /**
+  * @brief ANOS_LPRINTF ANOS日志输出
+  */
+-#define ANOS_LPRINTF xil_printf
++// #define ANOS_LPRINTF xil_printf
++#define ANOS_LPRINTF amp_printf
+ 
+ /**
+  * @brief 默认日志输出函数
+diff --git usr/anos/core/anosmp.h usr/anos/core/anosmp.h
+index f6f5d00..6281236 100644
+--- usr/anos/core/anosmp.h
++++ usr/anos/core/anosmp.h
+@@ -32,6 +32,7 @@
+ #include "xemacps_bd.h"
+ #include "xaxidma_hw.h"
+ #include "xil_printf.h"
++#include "amp_service.h"
+ 
+ #ifdef __cplusplus
+ extern "C"
+@@ -118,8 +119,8 @@ extern "C"
+ 
+ //* ANOS_SYSMP (255MB)
+ // 注意 ANOS_SYSMP_REGION_BASEADDR 和 ANOS_SYSMP_REGION_SIZE 要和链接器脚本对应
+-#define ANOS_SYSMP_REGION_BASEADDR 0x100000
+-#define ANOS_SYSMP_REGION_SIZE 0xff00000 // 255MB
++#define ANOS_SYSMP_REGION_BASEADDR 0x3C000000
++#define ANOS_SYSMP_REGION_SIZE 0x4000000 // 255MB
+ #define ANOS_SYSMP_REGION_HIGHADDR (ANOS_SYSMP_REGION_BASEADDR + ANOS_SYSMP_REGION_SIZE - 1)
+ 
+ //*------------------------------------------------------------------------------------------
+@@ -316,17 +317,26 @@ extern "C"
+     ANOS_INLINE void ANOS_DCacheFlushRange(uint8_t *f_addr_ptr, uint32_t f_lenBytes)
+     {
+ #if (ANOS_USRCFG_USE_CACHE == 1)
++        uint32_t align_offset;
+ #if (ANOS_CHECK_CACHE_LINE_ALIGNED == 1)
+         if (__anos_unlikely((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES != 0))
+         {
+             LOCAL_PRINTF("CWR: CacheLine Not Aligned!\n\r");
+         }
+ #endif
+-        f_addr_ptr -= ((((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES) == 0) ? 0 : ((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES));
+-        f_lenBytes += ((((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES) == 0) ? 0 : ((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES));
++        align_offset = (uint32_t)((UINTPTR)f_addr_ptr % ANOS_CACHELINE_IN_BYTES);
++        if (align_offset != 0U)
++        {
++            f_addr_ptr -= align_offset;
++            f_lenBytes += align_offset;
++        }
+ 
+         // 如果使用了DCACHE,则在DMA传输之前刷新源数据缓存
++#if defined(USE_AMP)
++        amp_service_dcache_flush_range(f_addr_ptr, (u32)f_lenBytes);
++#else
+         Xil_DCacheFlushRange((intptr_t)f_addr_ptr, f_lenBytes);
++#endif
+ #else
+     ;
+ #warning "If you don't know what you're doing, make sure to enable DCache!"
+@@ -342,17 +352,26 @@ extern "C"
+     ANOS_INLINE void ANOS_DCacheInvalidateRange(uint8_t *f_addr_ptr, uint32_t f_lenBytes)
+     {
+ #if (ANOS_USRCFG_USE_CACHE == 1)
++        uint32_t align_offset;
+ #if (ANOS_CHECK_CACHE_LINE_ALIGNED == 1)
+         if (__anos_unlikely((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES != 0))
+         {
+             LOCAL_PRINTF("CWR: CacheLine Not Aligned!\n\r");
+         }
+ #endif
+-        f_addr_ptr -= ((((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES) == 0) ? 0 : ((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES));
+-        f_lenBytes += ((((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES) == 0) ? 0 : ((uint32_t)f_addr_ptr % ANOS_CACHELINE_IN_BYTES));
++        align_offset = (uint32_t)((UINTPTR)f_addr_ptr % ANOS_CACHELINE_IN_BYTES);
++        if (align_offset != 0U)
++        {
++            f_addr_ptr -= align_offset;
++            f_lenBytes += align_offset;
++        }
+ 
+         // 如果使用了DCACHE,则在CPU操作内存之前标记缓存无效
++#if defined(USE_AMP)
++        amp_service_dcache_invalidate_range(f_addr_ptr, (u32)f_lenBytes);
++#else
+         Xil_DCacheInvalidateRange((intptr_t)f_addr_ptr, f_lenBytes);
++#endif
+ #else
+     ;
+ #warning "If you don't know what you're doing, make sure to enable DCache!"
+diff --git usr/anos/core/anospktd.h usr/anos/core/anospktd.h
+index 493fae4..b5dc045 100644
+--- usr/anos/core/anospktd.h
++++ usr/anos/core/anospktd.h
+@@ -484,6 +484,62 @@ extern "C"
+ 
+     } __anos_align(4) anos_pktd_t;
+ 
++#if 0
++
++typedef struct
++{
++    anos_list_t m_pktdNode;                    // offset 0   (0x00), size 8
++    uint8_t *m_pbuf_start_ptr;                 // offset 8   (0x08), size 4
++    uint8_t *m_pbuf_start_offset_ptr;          // offset 12  (0x0C), size 4
++    rat_cfg_hdr *m_rat_cfg_hdr_ptr;            // offset 16  (0x10), size 4
++    hybrid_phy_ctrl_t *m_hyPhyCtrl_ptr;        // offset 20  (0x14), size 4
++    union { ... } mu_macHdr_ptr;               // offset 24  (0x18), size 4
++    union { ... } mu_ipHdr_ptr;                // offset 28  (0x1C), size 4
++    udp_hdr_t *m_udpHdr_ptr;                   // offset 32  (0x20), size 4
++
++    uint8_t *m_appload_start_ptr;              // offset 36  (0x24), size 4
++    uint16_t m_apploadLen;                     // offset 40  (0x28), size 2
++                                                // padding 2 bytes
++    uint8_t *m_appload_end_ptr;                // offset 44  (0x2C), size 4
++    uint16_t m_emptyLen;                       // offset 48  (0x30), size 2
++                                                // padding 2 bytes
++    uint8_t *m_pbuf_end_ptr;                   // offset 52  (0x34), size 4
++
++    uint8_t *m_payload_start_ptr;              // offset 56  (0x38), size 4
++    uint16_t m_payloadLen;                     // offset 60  (0x3C), size 2
++                                                // padding 2 bytes
++    uint8_t *m_payload_end_ptr;                // offset 64  (0x40), size 4
++
++    void *m_i_netdev_ptr;                      // offset 68  (0x44), size 4
++    void *m_o_netdev_ptr;                      // offset 72  (0x48), size 4
++
++    uint32_t m_uid;                            // offset 76  (0x4C), size 4
++    anos_bool_t m_isUsed;                      // offset 80  (0x50), size 1
++                                                // padding 7 bytes (for 8-byte align of uint64_t)
++    anos_time_t m_recOpTimestamp;              // offset 88  (0x58), size 8
++    anos_time_t m_pktTransTime;                // offset 96  (0x60), size 8
++    uint8_t m_priority;                        // offset 104 (0x68), size 1
++    uint8_t m_pktCommMod;                      // offset 105 (0x69), size 1
++                                                // padding 2 bytes
++    pktd_proc_sts_t m_pktd_proc_sts[32];       // offset 108 (0x6C), size 128
++    anos_pkt_lsts_t m_pktLSts;                 // offset 236 (0xEC), size 4
++    anos_pkt_csts_t m_pktCSts;                 // offset 240 (0xF0), size 4
++    anos_pkt_psts_t m_pktPSts;                 // offset 244 (0xF4), size 4
++    anos_retrans_ctr_t m_retrans_ctr;          // offset 248 (0xF8), size 16
++} anos_pktd_t;                                  // total size 264 (0x108)
++
++如果你的 ARM32 工具链把 uint64_t 只按 4 字节对齐，则差异是：
++1. m_recOpTimestamp 偏移变为 84
++2. m_pktTransTime 偏移变为 92
++3. m_priority 偏移变为 100
++4. m_pktCommMod 偏移变为 101
++5. m_pktd_proc_sts 偏移变为 104
++6. m_pktLSts/m_pktCSts/m_pktPSts 偏移分别为 232/236/240
++7. m_retrans_ctr 偏移为 244
++8. sizeof(anos_pktd_t)=260
++
++#endif
++
+ //* pkt 适配链表操作 (固定了 c_type l_name 参数)
+ #define anos_pkt_list_add_head(f_l_head_ptr, f_newNode_ptr) anos_list_add_head((f_l_head_ptr), (f_newNode_ptr))
+ #define anos_pkt_list_add_tail(f_l_head_ptr, f_newNode_ptr) anos_list_add_tail((f_l_head_ptr), (f_newNode_ptr))
+diff --git usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_rxfilter.c usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_rxfilter.c
+index db69ecd..c457d83 100644
+--- usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_rxfilter.c
++++ usr/anos/core/usvc/anos_usvc/ha_trx/ha_trx_rxfilter.c
+@@ -7,6 +7,7 @@
+ #include "anosusvc.h"
+ 
+ #include "anospktd.h"
++#include "amp_service.h"
+ 
+ #ifdef __cplusplus
+ extern "C"
+@@ -184,6 +185,30 @@ extern "C"
+ 				continue;
+ 			}
+ 
++			// 非CAT帧复制一份给CORE0(Linux)侧，原有处理流程保持不变
++			if (frame_main_type != CAT_FRAME_MAIN_TYPE)
++			{
++				int ipcSendRet = -1;
++				int ipcFrameLen = (int)anos_pktd_get_pbuf_len(curPktd_ptr);
++				LOCAL_PRINTF("balabala\n");
++
++				if (curPktd_ptr->m_pbuf_start_offset_ptr != ANOS_NULL && ipcFrameLen > 0)
++				{
++					ipcSendRet = amp_send_eth(curPktd_ptr->m_pbuf_start_offset_ptr, ipcFrameLen, 0);
++				}
++
++				if (ipcSendRet != 0)
++				{
++					static uint32_t ipcFailCount = 0;
++					ipcFailCount++;
++					if (ipcFailCount >= 10000)
++					{
++						ipcFailCount = 0;
++						LOCAL_PRINTF("CWR: _task[%s:%d] IPC copy forward failed\n\r", __FILE__, __LINE__);
++					}
++				}
++			}
++
+ 			// if (curPktd_ptr->mu_macHdr_ptr.ieee80211MacHdr_ptr->m_frmCtrl.u.frm_type_field.maintype == ANOS_MANAGE_FRAME_MAIN_TYPE)
+ 			// {
+ 			//     curPktd_ptr->m_payload_start_ptr = curPktd_ptr->m_pbuf_start_offset_ptr + PKTGEN_MAC_80211_HDR_OFFSET + PKTGEN_MAC_80211_MANAGE_HDR_LEN;
+@@ -589,4 +614,4 @@ extern "C"
+ 
+ #ifdef __cplusplus
+ }
+-#endif // Compatible C++
+\ No newline at end of file
++#endif // Compatible C++
+diff --git usr/anos/driver/hamac/anos_arbiter.c usr/anos/driver/hamac/anos_arbiter.c
+index eff898a..1285b1c 100644
+--- usr/anos/driver/hamac/anos_arbiter.c
++++ usr/anos/driver/hamac/anos_arbiter.c
+@@ -47,20 +47,24 @@ extern "C"
+         uint32_t arbiter_error_code = ANOS_Arbiter_Read_Info_Code();
+         uint32_t arbiter_to_bb_info = (arbiter_error_code & CREG_ARBITER_TO_BASEBAND_INFO_MASK) >> CREG_ARBITER_TO_BASEBAND_INFO_OFFSET;
+ 
+-        
+-        if(arbiter_error_code & CREG_ARBITER_BRAM_ERROR_MASK){
++        if (arbiter_error_code & CREG_ARBITER_BRAM_ERROR_MASK)
++        {
+             LOCAL_PRINTF("ERR: catch arbiter error the error code is 0x%x, the info to baseband is 0x%x\n\r", (arbiter_error_code & CREG_ARBITER_BRAM_ERROR_MASK), arbiter_to_bb_info);
+         }
+-        if(arbiter_error_code & CREG_ARBITER_BASEBAND_ERROR_MASK){
++        if (arbiter_error_code & CREG_ARBITER_BASEBAND_ERROR_MASK)
++        {
+             LOCAL_PRINTF("ERR: catch arbiter error the error code is 0x%x, the info to baseband is 0x%x\n\r", (arbiter_error_code & CREG_ARBITER_BASEBAND_ERROR_MASK), arbiter_to_bb_info);
+         }
+-        if(arbiter_error_code & CREG_ARBITER_LENGTH_ERROR_MASK){
++        if (arbiter_error_code & CREG_ARBITER_LENGTH_ERROR_MASK)
++        {
+             LOCAL_PRINTF("ERR: catch arbiter error the error code is 0x%x, the info to baseband is 0x%x\n\r", (arbiter_error_code & CREG_ARBITER_LENGTH_ERROR_MASK), arbiter_to_bb_info);
+         }
+-        if(arbiter_error_code & CREG_ARBITER_REQUEST_ERROR_MASK){
++        if (arbiter_error_code & CREG_ARBITER_REQUEST_ERROR_MASK)
++        {
+             LOCAL_PRINTF("ERR: catch arbiter error the error code is 0x%x, the info to baseband is 0x%x\n\r", (arbiter_error_code & CREG_ARBITER_REQUEST_ERROR_MASK), arbiter_to_bb_info);
+         }
+-        if(arbiter_error_code & CREG_ARBITER_STATE_ERROR_MASK){
++        if (arbiter_error_code & CREG_ARBITER_STATE_ERROR_MASK)
++        {
+             LOCAL_PRINTF("ERR: catch arbiter error the error code is 0x%x, the info to baseband is 0x%x\n\r", (arbiter_error_code & CREG_ARBITER_STATE_ERROR_MASK), arbiter_to_bb_info);
+         }
+ 
+@@ -98,9 +102,9 @@ extern "C"
+         /*---------- 仲裁器错误中断配置 ----------*/
+         XScuGic_SetPriorityTriggerType(&g_scugic, ARBITER_ERROR_INTC_ID, ANOS_CAT_ARBITER_ERR_INTC_PRIORITY, ANOS_CAT_ARBITER_ERR_INTC_TRIGGER);
+ 
+-        r = XScuGic_Connect(&g_scugic, ARBITER_ERROR_INTC_ID,
+-                            (Xil_ExceptionHandler)_anos_arbiter_error_handler,
+-                            ANOS_NULL);
++        r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic, ARBITER_ERROR_INTC_ID,
++                                          (Xil_ExceptionHandler)_anos_arbiter_error_handler,
++                                          ANOS_NULL);
+         if (r != XST_SUCCESS)
+         {
+             LOCAL_PRINTF("ERR: Arbiter Init failed in _anos_arbiter_err_it_init !\n\r");
+@@ -135,4 +139,4 @@ extern "C"
+ 
+ #ifdef __cplusplus
+ }
+-#endif // Compatible C++
+\ No newline at end of file
++#endif // Compatible C++
+diff --git usr/anos/driver/hamac/cat/ha_cat_lmac_tx.c usr/anos/driver/hamac/cat/ha_cat_lmac_tx.c
+index 179b5fd..61dd582 100644
+--- usr/anos/driver/hamac/cat/ha_cat_lmac_tx.c
++++ usr/anos/driver/hamac/cat/ha_cat_lmac_tx.c
+@@ -3,7 +3,7 @@
+ \*---------------------------*/
+ #include "ha_cat_lmac_tx.h"
+ #include "anos_ha_lmacdef.h"
+-#include "xbsp_scugic.h"		 // 中断控制器驱动
++#include "xbsp_scugic.h" // 中断控制器驱动
+ 
+ #ifdef __cplusplus
+ extern "C"
+@@ -67,10 +67,11 @@ extern "C"
+         uint32_t r;
+         // 发送错误中断配置
+         XScuGic_SetPriorityTriggerType(&g_scugic, ANOS_CAT_TX_ERROR_INTC_ID, ANOS_CAT_TX_ERR_INTC_PRIORITY, ANOS_CAT_TX_ERR_INTC_TRIGGER);
+-        r = XScuGic_Connect(&g_scugic, ANOS_CAT_TX_ERROR_INTC_ID,
+-                        (Xil_ExceptionHandler)_anos_cat_lmac_tx_err_handler,
+-                        ANOS_NULL);
+-        if(r != XST_SUCCESS){
++        r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic, ANOS_CAT_TX_ERROR_INTC_ID,
++                                          (Xil_ExceptionHandler)_anos_cat_lmac_tx_err_handler,
++                                          ANOS_NULL);
++        if (r != XST_SUCCESS)
++        {
+             LOCAL_PRINTF("ERR: Hybrid Access CAT LMAC Tx Init failed in _anos_cat_lmac_tx_err_it_init !\n\r");
+             return ANOS_ERROR;
+         }
+@@ -82,4 +83,4 @@ extern "C"
+ 
+ #ifdef __cplusplus
+ }
+-#endif // Compatible C++
+\ No newline at end of file
++#endif // Compatible C++
+diff --git usr/anos/driver/hasch/hasch_usr.c usr/anos/driver/hasch/hasch_usr.c
+index 2bda593..e7cfad1 100644
+--- usr/anos/driver/hasch/hasch_usr.c
++++ usr/anos/driver/hasch/hasch_usr.c
+@@ -113,10 +113,10 @@ extern "C"
+ 									   HASCH_ERROR_INTROUT_INTR,
+ 									   0xe0,
+ 									   0x01); // 设置较低中断优先级
+-		r = XScuGic_Connect(&g_scugic,
+-							HASCH_ERROR_INTROUT_INTR,
+-							(Xil_InterruptHandler)HASCH_Error_It_Handler,
+-							ANOS_NULL);
++		r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic,
++										  HASCH_ERROR_INTROUT_INTR,
++										  (Xil_InterruptHandler)HASCH_Error_It_Handler,
++										  ANOS_NULL);
+ 		if (__anos_unlikely(r != XST_SUCCESS))
+ 		{
+ 			LOCAL_PRINTF("ERR: HASCH Connect Err Interrupt Error\n\r");
+@@ -129,10 +129,10 @@ extern "C"
+ 									   HASCH_TIME_SLICE_FINISH_INTROUT_INTR,
+ 									   0xe0,
+ 									   0x03); // 设置较低中断优先级
+-		r = XScuGic_Connect(&g_scugic,
+-							HASCH_TIME_SLICE_FINISH_INTROUT_INTR,
+-							(Xil_InterruptHandler)HASCH_Slice_Fin_It_Handler,
+-							ANOS_NULL);
++		r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic,
++										  HASCH_TIME_SLICE_FINISH_INTROUT_INTR,
++										  (Xil_InterruptHandler)HASCH_Slice_Fin_It_Handler,
++										  ANOS_NULL);
+ 		anos_clear_ttick_itmask();
+ 		if (__anos_unlikely(r != XST_SUCCESS))
+ 		{
+diff --git usr/anos/driver/xbsp/eth/xbsp_emacps.c usr/anos/driver/xbsp/eth/xbsp_emacps.c
+index 84d425c..71f9197 100644
+--- usr/anos/driver/xbsp/eth/xbsp_emacps.c
++++ usr/anos/driver/xbsp/eth/xbsp_emacps.c
+@@ -1536,6 +1536,18 @@ extern "C"
+         anos_queue_init(g_eth0_txWaitDoneQ_ptr, ANOS_ETH_QUEUE_CAP, ANOS_QUEUE_PRIORITY_NULL);
+         anos_queue_init(g_eth0_rxWaitRecvQ_ptr, ANOS_ETH_QUEUE_CAP, ANOS_QUEUE_PRIORITY_NULL);
+ 
++        //* Enable GEM0 clocks (required for AMP when Linux disables them)
++        uint32_t aper = Xil_In32(0xF800012C);
++        if (!(aper & 0x1))
++        {
++            XBSP_SLCR_UNLOCK();
++            Xil_Out32(0xF800012C, aper | 0x41); // Enable GEM0_REF_CLK and GEM0_APB
++            XBSP_SLCR_LOCK();
++            volatile int i;
++            for (i = 0; i < 1000; i++)
++                ;
++        }
++
+         emacpsCfg_ptr = XEmacPs_LookupConfig(XBSP_EMACPS_0_DEVICE_ID);
+         g_eth0_emac_devd.m_emacpsInst_ptr = &g_eth0;
+         g_eth0_emac_devd.m_emacpsDevID = XBSP_EMACPS_0_DEVICE_ID;
+@@ -1565,7 +1577,13 @@ extern "C"
+         g_eth0_emac_devd.m_emacpsQueue.m_rxWaitRecvQ_ptr = g_eth0_rxWaitRecvQ_ptr;
+         g_eth0_emac_devd.m_emacpsQueue.m_rxWaitProcQ_ptr = g_eth0_rxWaitProcQ_ptr;
+ 
+-        g_eth0_emac_devd.m_gem_version = (Xil_In32(emacpsCfg_ptr->BaseAddress + 0xfc) >> 16 & 0xfff);
++        uint32_t base = emacpsCfg_ptr->BaseAddress;
++        uint32_t rev = Xil_In32(base + 0xFC);
++        uint32_t ver = (rev >> 16) & 0xFFF;
++        LOCAL_PRINTF("\nGEM Version: %d\n\r", ver);
++
++        g_eth0_emac_devd.m_gem_version = ver;
++
+         if (g_eth0_emac_devd.m_gem_version != 2)
+         {
+             LOCAL_PRINTF("ERR: This ETH0 Driver Only Support m_gem_version = 2\n\r");
+@@ -1696,10 +1714,10 @@ extern "C"
+     anos_err_t XBSP_EMACPS_It_Enable(xbsp_emacps_devd_t *const f_emacps_d_ptr)
+     {
+         anos_err_t r;
+-        r = XScuGic_Connect(&g_scugic,
+-                            f_emacps_d_ptr->m_emacpsIntrID,
+-                            (Xil_InterruptHandler)XEmacPs_IntrHandler,
+-                            f_emacps_d_ptr->m_emacpsInst_ptr);
++        r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic,
++                                          f_emacps_d_ptr->m_emacpsIntrID,
++                                          (Xil_InterruptHandler)XEmacPs_IntrHandler,
++                                          f_emacps_d_ptr->m_emacpsInst_ptr);
+         if (r != XST_SUCCESS)
+         {
+             LOCAL_PRINTF("ERR: Unable to connect ISR to interrupt controller\n\r");
+diff --git usr/anos/driver/xbsp/sgdma/xbsp_sgdma.c usr/anos/driver/xbsp/sgdma/xbsp_sgdma.c
+index 3f35764..d8bfe6c 100644
+--- usr/anos/driver/xbsp/sgdma/xbsp_sgdma.c
++++ usr/anos/driver/xbsp/sgdma/xbsp_sgdma.c
+@@ -661,10 +661,10 @@ static anos_err_t XBSP_SGDMA_Rx_Dev_Init(xbsp_sgdma_devd_t *const f_sgdma_d_ptr)
+                                        f_sgdma_d_ptr->m_dmaIntrID,
+                                        f_sgdma_d_ptr->m_dmaIntrPriority,
+                                        f_sgdma_d_ptr->m_dmaIntrTrigger); // 设置较高中断优先级
+-        r = XScuGic_Connect(&g_scugic,
+-                            f_sgdma_d_ptr->m_dmaIntrID,
+-                            (Xil_InterruptHandler)f_sgdma_d_ptr->m_dmaItHandler_ptr,
+-                            (xbsp_sgdma_devd_t *)f_sgdma_d_ptr);
++        r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic,
++                                          f_sgdma_d_ptr->m_dmaIntrID,
++                                          (Xil_InterruptHandler)f_sgdma_d_ptr->m_dmaItHandler_ptr,
++                                          (xbsp_sgdma_devd_t *)f_sgdma_d_ptr);
+         if (__anos_unlikely(r != XST_SUCCESS))
+         {
+             LOCAL_PRINTF("ERR: DMA_DEV_ID[%d] DMA Connect Interrupt Error\n\r", f_sgdma_d_ptr->m_dmaDevID);
+@@ -781,9 +781,9 @@ static anos_err_t XBSP_SGDMA_Rx_Dev_Init(xbsp_sgdma_devd_t *const f_sgdma_d_ptr)
+                                        f_sgdma_d_ptr->m_dmaIntrID,
+                                        f_sgdma_d_ptr->m_dmaIntrPriority,
+                                        f_sgdma_d_ptr->m_dmaIntrTrigger); // 设置较高中断优先级
+-        r = XScuGic_Connect(&g_scugic, f_sgdma_d_ptr->m_dmaIntrID,
+-                            (Xil_InterruptHandler)f_sgdma_d_ptr->m_dmaItHandler_ptr,
+-                            (xbsp_sgdma_devd_t *)f_sgdma_d_ptr);
++        r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic, f_sgdma_d_ptr->m_dmaIntrID,
++                                          (Xil_InterruptHandler)f_sgdma_d_ptr->m_dmaItHandler_ptr,
++                                          (xbsp_sgdma_devd_t *)f_sgdma_d_ptr);
+         if (__anos_unlikely(r != XST_SUCCESS))
+         {
+             LOCAL_PRINTF("ERR: DMA_DEV_ID[%d] DMA Connect Interrupt Error\n\r", f_sgdma_d_ptr->m_dmaDevID);
+@@ -993,9 +993,9 @@ static anos_err_t XBSP_SGDMA_Rx_Dev_Init(xbsp_sgdma_devd_t *const f_sgdma_d_ptr)
+                                    f_sgdma_d_ptr->m_dmaIntrID,
+                                    f_sgdma_d_ptr->m_dmaIntrPriority,
+                                    f_sgdma_d_ptr->m_dmaIntrTrigger); // 设置较高中断优先级
+-    r = XScuGic_Connect(&g_scugic, f_sgdma_d_ptr->m_dmaIntrID,
+-                        (Xil_InterruptHandler)f_sgdma_d_ptr->m_dmaItHandler_ptr,
+-                        (xbsp_sgdma_devd_t *)f_sgdma_d_ptr);
++    r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic, f_sgdma_d_ptr->m_dmaIntrID,
++                                      (Xil_InterruptHandler)f_sgdma_d_ptr->m_dmaItHandler_ptr,
++                                      (xbsp_sgdma_devd_t *)f_sgdma_d_ptr);
+     if (__anos_unlikely(r != XST_SUCCESS))
+     {
+         LOCAL_PRINTF("ERR: DMA_DEV_ID[%d] DMA Connect Interrupt Error\n\r", f_sgdma_d_ptr->m_dmaDevID);
+@@ -1416,7 +1416,7 @@ TAG_BDRingUnalloc:
+             }
+ 
+             // 刷包缓存
+-            ANOS_DCacheFlushRange(tmp_pktd_ptr->m_pbuf_start_offset_ptr, tmpPbufLen);
++            ANOS_DCacheFlushRange(tmp_pktd_ptr->m_pbuf_start_offset_ptr - 8, tmpPbufLen);
+ 
+             r = XAxiDma_BdSetBufAddr(tmpBDCur_ptr, tmp_pktd_ptr->m_pbuf_start_offset_ptr - 8); // 重新移动到 配置头
+             // r = XAxiDma_BdSetBufAddr(tmpBDCur_ptr, tmp_pktd_ptr->m_pbuf_start_offset_ptr); // 回环测试不需要重新移动到 配置头
+diff --git usr/anos/driver/xbsp/xbsp_psuart.c usr/anos/driver/xbsp/xbsp_psuart.c
+index c729ac4..94e112b 100644
+--- usr/anos/driver/xbsp/xbsp_psuart.c
++++ usr/anos/driver/xbsp/xbsp_psuart.c
+@@ -206,10 +206,10 @@ extern "C"
+ 		}
+ 
+ 		//* 设置中断(SCUGIC)
+-		Status = XScuGic_Connect(&g_scugic,
+-								 XBSP_PSUART1_INTR_ID,
+-								 (Xil_ExceptionHandler)XUartPs_InterruptHandler,
+-								 (void *)&g_uart1);
++		Status = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic,
++											   XBSP_PSUART1_INTR_ID,
++											   (Xil_ExceptionHandler)XUartPs_InterruptHandler,
++											   (void *)&g_uart1);
+ 		if (Status != XST_SUCCESS)
+ 		{
+ 			return ANOS_ERROR;
+@@ -243,4 +243,4 @@ extern "C"
+ 
+ #ifdef __cplusplus
+ }
+-#endif // Compatible C++
+\ No newline at end of file
++#endif // Compatible C++
+diff --git usr/anos/driver/xbsp/xbsp_scugic.c usr/anos/driver/xbsp/xbsp_scugic.c
+index b260759..0398d75 100644
+--- usr/anos/driver/xbsp/xbsp_scugic.c
++++ usr/anos/driver/xbsp/xbsp_scugic.c
+@@ -1,98 +1,143 @@
+-//--------------------------------------------------------------------------------
+-/* //-----------------------------------------------------------------------------
+- * Organization: XDU				    ██████╗██╗  ██╗███████╗██╗███████╗██████╗
+- * Engineer: Chsier                    ██╔════╝██║  ██║██╔════╝██║██╔════╝██╔══██╗
+- * E-mail: 1481154662@qq.com           ██║     ███████║███████╗██║█████╗  ██████╔╝
+- * Cnblogs: www.cnblogs.com/chsier     ██║     ██╔══██║╚════██║██║██╔══╝  ██╔══██╗
+- *                                     ╚██████╗██║  ██║███████║██║███████╗██║  ██║
+- * Create Date: 24-10-26 13:21:34
+- * File Name: xbsp_scugic.c
+- * Module Name: xbsp_scugic
+- * Target Devices: *
+- * Tool Versions: VScode
+- *
+- * Versions | Modify
+- * ------------------
+- * v-alpha  | 24-10-26
+- * ------------------
+- * Description:
+- * SCUGIC操作和初始化驱动,其余各外设的初始化均在其对应驱动内完成,这里仅初始化GIC和各种
+- * 外设中断,因为要初始化外设中断,注意要在初始化完外设后调用
+- *
+- */
+-//-----------------------------------------------------------------------------
+-//---------------------------------------------------------------------------------
+-/*---------------------------*\
+-			Include
+-\*---------------------------*/
+-#include "xbsp_scugic.h"
+-#include "xbsp_sgdma.h"
+-#include "xscugic.h"
+-#include "xparameters.h"
+-
+-#ifdef __cplusplus
+-extern "C"
+-{
+-#endif // Compatible C++
+-#ifdef DEBUG_LOCAL_LOG_OUTPUT
+-#undef DEBUG_LOCAL_LOG_OUTPUT
+-#endif
+-#ifdef LOCAL_PRINTF
+-#undef LOCAL_PRINTF
+-#endif
+-#define DEBUG_LOCAL_LOG_OUTPUT 0
+-#if (DEBUG_LOCAL_LOG_OUTPUT == 1)
+-#define LOCAL_PRINTF LOG_PRINTF
+-#else
+-#define LOCAL_PRINTF
+-#endif
+-
+-	XScuGic g_scugic;
+-
+-	/*-------------------------------------------------------*\
+-						  Static PV
+-	\*-------------------------------------------------------*/
+-
+-	/*-------------------------------------------------------*\
+-					Static fun declaration
+-	\*-------------------------------------------------------*/
+-
+-	/*-------------------------------------------------------*\
+-					Static function body
+-	\*-------------------------------------------------------*/
+-
+-	/*-------------------------------------------------------*\
+-				Related referential function body
+-	\*-------------------------------------------------------*/
+-
+-	/**
+-	 * @brief XBSP_SCUGIC_Init
+-	 * @return None
+-	 * @note 必须在所有外设中断注册前调用!
+-	 */
+-	anos_err_t XBSP_SCUGIC_Init(void)
+-	{
+-		// GIC Init
+-		anos_err_t r = 0;
+-		XScuGic_Config *tmp_gicCfg;
+-		tmp_gicCfg = XScuGic_LookupConfig(XPAR_SCUGIC_0_DEVICE_ID);
+-		if (NULL == tmp_gicCfg)
+-		{
+-			return ANOS_ERROR;
+-		}
+-
+-		r = XScuGic_CfgInitialize(&g_scugic, tmp_gicCfg, tmp_gicCfg->CpuBaseAddress);
+-		if (r != XST_SUCCESS)
+-		{
+-			return ANOS_ERROR;
+-		}
+-		Xil_ExceptionRegisterHandler(XIL_EXCEPTION_ID_INT,
+-									 (Xil_ExceptionHandler)XScuGic_InterruptHandler,
+-									 &g_scugic);
+-		return ANOS_EOK;
+-	}
+-
+-#ifdef __cplusplus
+-}
+-#endif // Compatible C++
+-
++//--------------------------------------------------------------------------------
++/* //-----------------------------------------------------------------------------
++ * Organization: XDU				    ██████╗██╗  ██╗███████╗██╗███████╗██████╗
++ * Engineer: Chsier                    ██╔════╝██║  ██║██╔════╝██║██╔════╝██╔══██╗
++ * E-mail: 1481154662@qq.com           ██║     ███████║███████╗██║█████╗  ██████╔╝
++ * Cnblogs: www.cnblogs.com/chsier     ██║     ██╔══██║╚════██║██║██╔══╝  ██╔══██╗
++ *                                     ╚██████╗██║  ██║███████║██║███████╗██║  ██║
++ * Create Date: 24-10-26 13:21:34
++ * File Name: xbsp_scugic.c
++ * Module Name: xbsp_scugic
++ * Target Devices: *
++ * Tool Versions: VScode
++ *
++ * Versions | Modify
++ * ------------------
++ * v-alpha  | 24-10-26
++ * ------------------
++ * Description:
++ * SCUGIC操作和初始化驱动,其余各外设的初始化均在其对应驱动内完成,这里仅初始化GIC和各种
++ * 外设中断,因为要初始化外设中断,注意要在初始化完外设后调用
++ *
++ */
++//-----------------------------------------------------------------------------
++//---------------------------------------------------------------------------------
++/*---------------------------*\
++			Include
++\*---------------------------*/
++#include "xbsp_scugic.h"
++#include "xbsp_sgdma.h"
++#include "xscugic.h"
++#include "xparameters.h"
++#include "xil_io.h"
++#include "anoscore.h"
++
++#ifdef __cplusplus
++extern "C"
++{
++#endif // Compatible C++
++#ifdef DEBUG_LOCAL_LOG_OUTPUT
++#undef DEBUG_LOCAL_LOG_OUTPUT
++#endif
++#ifdef LOCAL_PRINTF
++#undef LOCAL_PRINTF
++#endif
++#define DEBUG_LOCAL_LOG_OUTPUT 0
++#if (DEBUG_LOCAL_LOG_OUTPUT == 1)
++#define LOCAL_PRINTF LOG_PRINTF
++#else
++#define LOCAL_PRINTF
++#endif
++
++#define GIC_DIST_BASE 0xF8F01000U
++#define GIC_ICDIPTR_BASE (GIC_DIST_BASE + 0x800U)
++#define GIC_SPI_INT_ID_START 32U
++#define GIC_TARGET_CPU1_MASK 0x02U
++
++	XScuGic g_scugic;
++
++	/*-------------------------------------------------------*\
++						  Static PV
++	\*-------------------------------------------------------*/
++
++	/*-------------------------------------------------------*\
++					Static fun declaration
++	\*-------------------------------------------------------*/
++
++	/*-------------------------------------------------------*\
++					Static function body
++	\*-------------------------------------------------------*/
++
++	/*-------------------------------------------------------*\
++				Related referential function body
++	\*-------------------------------------------------------*/
++
++	/**
++	 * @brief XBSP_SCUGIC_Init
++	 * @return None
++	 * @note 必须在所有外设中断注册前调用!
++	 */
++	anos_err_t XBSP_SCUGIC_Init(void)
++	{
++		// GIC Init
++		anos_err_t r = 0;
++		XScuGic_Config *tmp_gicCfg;
++		tmp_gicCfg = XScuGic_LookupConfig(XPAR_SCUGIC_0_DEVICE_ID);
++		if (NULL == tmp_gicCfg)
++		{
++			return ANOS_ERROR;
++		}
++
++		r = XScuGic_CfgInitialize(&g_scugic, tmp_gicCfg, tmp_gicCfg->CpuBaseAddress);
++		if (r != XST_SUCCESS)
++		{
++			return ANOS_ERROR;
++		}
++		Xil_ExceptionRegisterHandler(XIL_EXCEPTION_ID_INT,
++									 (Xil_ExceptionHandler)XScuGic_InterruptHandler,
++									 &g_scugic);
++		return ANOS_EOK;
++	}
++
++	void XBSP_SCUGIC_Route_SPI_To_CPU1(u32 IntrId)
++	{
++		u32 RegOffset;
++		u32 MaskShift;
++		u32 RegValue;
++
++		if (IntrId < GIC_SPI_INT_ID_START)
++		{
++			return;
++		}
++
++		RegOffset = GIC_ICDIPTR_BASE + (IntrId & ~0x3U);
++		MaskShift = (IntrId & 0x3U) * 8U;
++
++		_critical_sec_start(gic_route_irq);
++		RegValue = Xil_In32(RegOffset);
++		RegValue &= ~(0xFFU << MaskShift);
++		RegValue |= (GIC_TARGET_CPU1_MASK << MaskShift);
++		Xil_Out32(RegOffset, RegValue);
++		_critical_sec_end(gic_route_irq);
++	}
++
++	int XBSP_SCUGIC_Connect_Route_SPI(XScuGic *InstancePtr,
++									  u32 Int_Id,
++									  Xil_InterruptHandler Handler,
++									  void *CallBackRef)
++	{
++		int status;
++
++		status = XScuGic_Connect(InstancePtr, Int_Id, Handler, CallBackRef);
++		if (status != XST_SUCCESS)
++		{
++			return status;
++		}
++
++		XBSP_SCUGIC_Route_SPI_To_CPU1(Int_Id);
++		return XST_SUCCESS;
++	}
++
++#ifdef __cplusplus
++}
++#endif // Compatible C++
+diff --git usr/anos/driver/xbsp/xbsp_scugic.h usr/anos/driver/xbsp/xbsp_scugic.h
+index 9a98491..2b300ab 100644
+--- usr/anos/driver/xbsp/xbsp_scugic.h
++++ usr/anos/driver/xbsp/xbsp_scugic.h
+@@ -1,25 +1,26 @@
+ //--------------------------------------------------------------------------------
+ /* //-----------------------------------------------------------------------------
+- * Organization: XDU				    ██████╗██╗  ██╗███████╗██╗███████╗██████╗ 
+- * Engineer: Chsier                    ██╔════╝██║  ██║██╔════╝██║██╔════╝██╔══██╗ 
+- * E-mail: 1481154662@qq.com           ██║     ███████║███████╗██║█████╗  ██████╔╝ 
+- * Cnblogs: www.cnblogs.com/chsier     ██║     ██╔══██║╚════██║██║██╔══╝  ██╔══██╗ 
++ * Organization: XDU				    ██████╗██╗  ██╗███████╗██╗███████╗██████╗
++ * Engineer: Chsier                    ██╔════╝██║  ██║██╔════╝██║██╔════╝██╔══██╗
++ * E-mail: 1481154662@qq.com           ██║     ███████║███████╗██║█████╗  ██████╔╝
++ * Cnblogs: www.cnblogs.com/chsier     ██║     ██╔══██║╚════██║██║██╔══╝  ██╔══██╗
+  *                                     ╚██████╗██║  ██║███████║██║███████╗██║  ██║
+  * Create Date: 24-10-24 12:27:55
+  * File Name: xbsp_scugic.h
+  * Module Name: xbsp_scugic
+  * Target Devices: *
+  * Tool Versions: VScode
+- * 
++ *
+  * Versions | Modify
+  * ------------------
+  * v-alpha  | 24-10-24
+  * ------------------
+- * Description: 
++ * Description:
+  * SCUGIC操作和初始化驱动,其余各外设的初始化均在其对应驱动内完成,这里仅初始化GIC和各种
+  * 外设中断,因为要初始化外设中断,注意要在初始化完外设后调用
+- * 
+- */ //-----------------------------------------------------------------------------
++ *
++ */
++//-----------------------------------------------------------------------------
+ //---------------------------------------------------------------------------------
+ 
+ #ifndef __XBSP_SCUGIC_H_PROTECT
+@@ -32,31 +33,36 @@
+ #include "xscugic.h"
+ #include "xparameters.h"
+ 
+-	#ifdef __cplusplus
+-	extern "C"{
+-	#endif					//Compatible C++
+-	
+-/*-------------------------------------------------------*\
+-					   Define
+-\*-------------------------------------------------------*/
++#ifdef __cplusplus
++extern "C"
++{
++#endif // Compatible C++
+ 
+-/*-------------------------------------------------------*\
+-				   Enum/Union/Struct
+-\*-------------------------------------------------------*/
++	/*-------------------------------------------------------*\
++						   Define
++	\*-------------------------------------------------------*/
+ 
+-/*-------------------------------------------------------*\
+-			Referential function definition
+-\*-------------------------------------------------------*/
++	/*-------------------------------------------------------*\
++					   Enum/Union/Struct
++	\*-------------------------------------------------------*/
+ 
+-extern XScuGic g_scugic;
++	/*-------------------------------------------------------*\
++				Referential function definition
++	\*-------------------------------------------------------*/
+ 
+-extern anos_err_t XBSP_SCUGIC_Init(void);
++	extern XScuGic g_scugic;
+ 
+-	#ifdef __cplusplus		//Compatible C++
+-	}
+-	#endif
+-#endif //endif __XBSP_SCUGIC_H_PROTECT
++	extern anos_err_t XBSP_SCUGIC_Init(void);
++	extern void XBSP_SCUGIC_Route_SPI_To_CPU1(u32 IntrId);
++	extern int XBSP_SCUGIC_Connect_Route_SPI(XScuGic *InstancePtr,
++											 u32 Int_Id,
++											 Xil_InterruptHandler Handler,
++											 void *CallBackRef);
+ 
++#ifdef __cplusplus // Compatible C++
++}
++#endif
++#endif // endif __XBSP_SCUGIC_H_PROTECT
+ 
+ /*-------------------------------------------------------*\
+ 					Example Helper
+@@ -65,11 +71,11 @@ extern anos_err_t XBSP_SCUGIC_Init(void);
+ /* Documents for direct replication */
+ 
+ /*
+-* name:/
+-* des:/
+-* how2use:/
+-* other:/
+-*/
++ * name:/
++ * des:/
++ * how2use:/
++ * other:/
++ */
+ /*
+ ...
+-*/
+\ No newline at end of file
++*/
+diff --git usr/anos/driver/xbsp/xbsp_scutimer.c usr/anos/driver/xbsp/xbsp_scutimer.c
+index 8828c3b..53246a2 100644
+--- usr/anos/driver/xbsp/xbsp_scutimer.c
++++ usr/anos/driver/xbsp/xbsp_scutimer.c
+@@ -206,9 +206,9 @@ extern "C"
+ 		// 设置中断优先级
+ 		XScuGic_SetPriorityTriggerType(&g_scugic, XPS_SCU_TMR_INT_ID, 0xA0, 0x3);
+ 		// 连接中断控制器
+-		r = XScuGic_Connect(&g_scugic, XPS_SCU_TMR_INT_ID,
+-							(Xil_InterruptHandler)XBSP_ScuTimer_It_Handler,
+-							(void *)0);
++		r = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic, XPS_SCU_TMR_INT_ID,
++										  (Xil_InterruptHandler)XBSP_ScuTimer_It_Handler,
++										  (void *)0);
+ 		anos_clear_ktick_itmask();
+ 		if (r != XST_SUCCESS)
+ 		{
+diff --git usr/anos/usr/amp_ipc.c usr/anos/usr/amp_ipc.c
+new file mode 100644
+index 0000000..9326e3e
+--- /dev/null
++++ usr/anos/usr/amp_ipc.c
+@@ -0,0 +1,467 @@
++#include "stdatomic.h"
++#include "cmm_ocm.h"
++#include "xil_types.h"
++#include "cmm_block.h"
++#include <string.h>
++#include <stdint.h>
++#include "mailbox.h"
++#include "amp_printf.h"
++#include "amp_service.h"
++#include "mb_constants.h"
++#include "xpseudo_asm_gcc.h"
++
++#define AMP_IPC_MAX_FRAME_LEN (8192)
++
++static ipc_block_handle_t amp_blk_stack_pop(struct amp_blk_stack *blk_stack)
++{
++    atomic_ullong *combined_index = (atomic_ullong *)&blk_stack->combined_index;
++    u64 old_combined, new_combined;
++    u32 pos, counter;
++    ipc_block_handle_t ret;
++    do
++    {
++        old_combined = atomic_load(combined_index);
++        pos = GET_POS(old_combined);
++        counter = GET_CTR(old_combined);
++
++        if (pos == 0)
++            return INVALID_BLOCK_HANDLE;
++
++        ret = blk_stack->stack[pos - 1];
++
++        new_combined = COMBINED_VAL(pos - 1, counter + 1);
++
++    } while (!atomic_compare_exchange_weak(combined_index, &old_combined, new_combined));
++    return ret;
++}
++
++static int amp_blk_stack_push(struct amp_blk_stack *blk_stack, ipc_block_handle_t blk_index)
++{
++    atomic_ullong *combined_index = (atomic_ullong *)&blk_stack->combined_index;
++    u64 old_combined, new_combined;
++    u32 pos, counter;
++
++    do
++    {
++        old_combined = atomic_load(combined_index);
++        pos = GET_POS(old_combined);
++        counter = GET_CTR(old_combined);
++
++        if (pos >= blk_stack->capacity)
++            return -1;
++
++        blk_stack->stack[pos] = blk_index;
++
++        new_combined = COMBINED_VAL(pos + 1, counter + 1);
++
++    } while (!atomic_compare_exchange_weak(combined_index, &old_combined, new_combined));
++    return 0;
++}
++
++void *map_idx_to_ptr(struct amp_ocm_map *ocm, ipc_block_handle_t index)
++{
++    if (!ocm)
++        return NULL;
++    return (void *)(ocm->ctrl.ddr_pool_phys_addr + index * ocm->blk_stack.blk_size);
++}
++
++ipc_block_handle_t map_ptr_to_idx(struct amp_ocm_map *ocm, void *ptr)
++{
++    if (!ocm)
++        return INVALID_BLOCK_HANDLE;
++    return (ipc_block_handle_t)(((uintptr_t)ptr - ocm->ctrl.ddr_pool_phys_addr) / ocm->blk_stack.blk_size);
++}
++
++/**
++ * @brief 从 block stack 中原子地弹出一个 block 索引
++ * @return block index on success, -1 on failure (stack empty)
++ */
++ipc_block_handle_t raw_fetch_ipc_block(struct amp_blk_stack *bs)
++{
++    return amp_blk_stack_pop(bs);
++}
++
++/**
++ * @brief 原子地将 block 索引推回 stack
++ * @return 0 on success, -1 on failure (stack full)
++ */
++int raw_free_ipc_block(struct amp_blk_stack *bs, ipc_block_handle_t index)
++{
++    if (index < 0 || index >= bs->capacity)
++        return -1;
++
++    return amp_blk_stack_push(bs, index);
++}
++
++/**
++ * @brief 将 block 索引映射为物理地址指针
++ */
++void *map_blk_idx_to_ptr(ipc_block_handle_t index)
++{
++    if (index < 0 || index >= ocm->blk_stack.capacity)
++        return NULL;
++
++    return map_idx_to_ptr(ocm, index);
++}
++
++/**
++ * @brief 将物理地址指针映射为 block 索引
++ */
++ipc_block_handle_t map_ptr_to_blk_idx(void *ptr)
++{
++    if (!ptr)
++        return INVALID_BLOCK_HANDLE;
++
++    return map_ptr_to_idx(ocm, ptr);
++}
++
++/**
++ * @brief 获取 block header 指针
++ */
++static inline struct amp_blk_header *get_blk_header(ipc_block_handle_t index)
++{
++    return (struct amp_blk_header *)map_blk_idx_to_ptr(index);
++}
++
++/**
++ * @brief 获取 block 数据区指针（基于 header 中的 offset）
++ */
++static inline void *get_blk_data_ptr(ipc_block_handle_t index)
++{
++    struct amp_blk_header *hdr = get_blk_header(index);
++    if (!hdr)
++        return NULL;
++
++    return (void *)((u8 *)hdr + hdr->offset);
++}
++
++/**
++ * @brief 计算单个 block 的最大数据容量
++ */
++static inline u32 get_blk_max_data_size(struct amp_blk_stack *bs)
++{
++    u32 data_offset = ALIGN_UP(sizeof(struct amp_blk_header), DMA_ALIGNED_SIZE);
++    return bs->blk_size - data_offset;
++}
++
++/**
++ * @brief 验证 block 的 magic number
++ * @return 0 on valid, -1 on invalid
++ */
++static inline int validate_blk_magic(ipc_block_handle_t index)
++{
++    struct amp_blk_header *hdr = get_blk_header(index);
++    if (!hdr)
++        return -1;
++
++    return (hdr->magic == BLOCK_MAGIC_NUMBER) ? 0 : -1;
++}
++
++/**
++ * @brief 获取 block chain 的总数据长度
++ * @param head_index block chain 的 head 索引
++ * @return total data length in bytes
++ */
++u32 ipc_block_get_total_len(ipc_block_handle_t head_index)
++{
++    struct amp_blk_header *hdr = get_blk_header(head_index);
++    if (!hdr)
++        return 0;
++
++    return hdr->total_len;
++}
++
++/**
++ * @brief 分配一个新的 block 并初始化为 chain head
++ * @param bs block stack 指针
++ * @param type block 类型
++ * @param flags block 标志
++ * @return block handle on success, INVALID_BLOCK_HANDLE on failure
++ */
++ipc_block_handle_t fetch_ipc_block(struct amp_blk_stack *bs, u16 type, u16 flags)
++{
++    ipc_block_handle_t index = raw_fetch_ipc_block(bs);
++    if (index < 0)
++        return INVALID_BLOCK_HANDLE;
++
++    if (validate_blk_magic(index) != 0)
++    {
++        // magic 损坏，尝试回收 block
++        raw_free_ipc_block(bs, index);
++        return INVALID_BLOCK_HANDLE;
++    }
++
++    struct amp_blk_header *hdr = get_blk_header(index);
++    hdr->total_len = 0;
++    hdr->current_offset = 0;
++    hdr->data_len = 0;
++    hdr->head_blk_index = index;
++    hdr->next_blk_index = INVALID_BLOCK_HANDLE;
++    hdr->offset = ALIGN_UP(sizeof(struct amp_blk_header), DMA_ALIGNED_SIZE);
++    hdr->flags = flags;
++    hdr->type = type;
++    hdr->owner_id = BLOCK_OWNER_CORE1;
++
++    return index;
++}
++
++/**
++ * @brief 向 block chain 追加数据（自动扩展）
++ * @param bs block stack 指针
++ * @param head_index block chain 的 head 索引
++ * @param data 要追加的数据指针
++ * @param length 数据长度
++ * @return 0 on success, -1 on failure
++ */
++int ipc_block_append_data(struct amp_blk_stack *bs, ipc_block_handle_t head_index,
++                          const void *data, u32 length)
++{
++    if (!data || length == 0)
++        return -1;
++
++    if (validate_blk_magic(head_index) != 0)
++        return -1;
++
++    struct amp_blk_header *head_hdr = get_blk_header(head_index);
++
++    ipc_block_handle_t current = head_index;
++    struct amp_blk_header *hdr = head_hdr;
++
++    while (hdr->next_blk_index != INVALID_BLOCK_HANDLE)
++    {
++        current = hdr->next_blk_index;
++        hdr = get_blk_header(current);
++
++        if (validate_blk_magic(current) != 0)
++            return -1;
++    }
++
++    u32 remaining = length;
++    const u8 *src = (const u8 *)data;
++    u32 max_data_size = get_blk_max_data_size(bs);
++
++    while (remaining > 0)
++    {
++        u32 space_left = max_data_size - hdr->data_len;
++
++        if (space_left > 0)
++        {
++            u32 to_copy = (remaining < space_left) ? remaining : space_left;
++            void *dst = get_blk_data_ptr(current) + hdr->data_len;
++
++            memcpy(dst, src, to_copy);
++
++            hdr->data_len += to_copy;
++            src += to_copy;
++            remaining -= to_copy;
++        }
++        else
++        {
++            ipc_block_handle_t new_index = raw_fetch_ipc_block(bs);
++            if (new_index < 0)
++            {
++                return -1;
++            }
++
++            if (validate_blk_magic(new_index) != 0)
++            {
++                raw_free_ipc_block(bs, new_index);
++                return -1;
++            }
++
++            struct amp_blk_header *new_hdr = get_blk_header(new_index);
++            new_hdr->total_len = 0;
++            new_hdr->current_offset = 0;
++            new_hdr->data_len = 0;
++            new_hdr->head_blk_index = head_index;
++            new_hdr->next_blk_index = INVALID_BLOCK_HANDLE;
++            new_hdr->offset = ALIGN_UP(sizeof(struct amp_blk_header), DMA_ALIGNED_SIZE);
++            new_hdr->flags = head_hdr->flags;
++            new_hdr->type = head_hdr->type;
++            new_hdr->owner_id = BLOCK_OWNER_CORE1;
++
++            hdr->next_blk_index = new_index;
++
++            current = new_index;
++            hdr = new_hdr;
++        }
++    }
++
++    head_hdr->total_len += length;
++    head_hdr->current_offset += length;
++
++    return 0;
++}
++
++/**
++ * @brief 从 block chain 读取数据
++ * @param head_index block chain 的 head 索引
++ * @param buf 目标缓冲区
++ * @param buf_size 缓冲区大小
++ * @param actual_len 实际读取的字节数（输出参数）
++ * @return 实际读取的字节数 (>=0), -1 on error
++ */
++int ipc_block_read_data(ipc_block_handle_t head_index, void *buf, u32 buf_size, u32 *actual_len)
++{
++    if (!buf || !actual_len)
++        return -1;
++
++    if (validate_blk_magic(head_index) != 0)
++    {
++        *actual_len = 0;
++        return -1;
++    }
++
++    struct amp_blk_header *head_hdr = get_blk_header(head_index);
++    u32 total_len = head_hdr->total_len;
++
++    u32 to_read = (total_len < buf_size) ? total_len : buf_size;
++
++    ipc_block_handle_t current = head_index;
++    u8 *dst = (u8 *)buf;
++    u32 copied = 0;
++
++    while (current != INVALID_BLOCK_HANDLE && copied < to_read)
++    {
++        if (validate_blk_magic(current) != 0)
++        {
++            break;
++        }
++
++        struct amp_blk_header *hdr = get_blk_header(current);
++        void *src = get_blk_data_ptr(current);
++        u32 data_len = hdr->data_len;
++
++        u32 remaining = to_read - copied;
++        u32 to_copy = (data_len < remaining) ? data_len : remaining;
++
++        memcpy(dst, src, to_copy);
++
++        dst += to_copy;
++        copied += to_copy;
++
++        current = hdr->next_blk_index;
++    }
++
++    *actual_len = copied;
++    return copied;
++}
++
++/**
++ * @brief 释放整个 block chain
++ * @param bs block stack 指针
++ * @param head_index block chain 的 head 索引
++ * @return 0 on success, -1 on error
++ */
++int free_ipc_block_chain(struct amp_blk_stack *bs, ipc_block_handle_t head_index)
++{
++    if (head_index < 0)
++        return -1;
++
++    ipc_block_handle_t current = head_index;
++    int freed_count = 0;
++
++    while (current != INVALID_BLOCK_HANDLE)
++    {
++        struct amp_blk_header *hdr = get_blk_header(current);
++        if (!hdr)
++        {
++            return -1;
++        }
++
++        ipc_block_handle_t next = hdr->next_blk_index;
++
++        if (hdr->magic != BLOCK_MAGIC_NUMBER)
++        {
++            amp_printf("Corrupted block %d in chain, force freeing\n", current);
++        }
++
++        int ret = raw_free_ipc_block(bs, current);
++        if (ret != 0)
++        {
++            amp_printf("Failed to free block %d: %d\n", current, ret);
++        }
++        else
++        {
++            freed_count++;
++        }
++
++        current = next;
++
++        // 检测环形链表（防止死循环）
++        if (freed_count > bs->capacity)
++        {
++            return -1;
++        }
++    }
++
++    return 0;
++}
++
++/**
++ * @brief CORE1 -> CORE0: copy one frame into shared block pool and enqueue to C0 ring.
++ * @param eth_frame Source frame pointer.
++ * @param len Frame length in bytes.
++ * @param flags IPC block flags.
++ * @return 0 on success, negative on failure.
++ * @note If ring enqueue succeeds but mailbox push fails, block is intentionally NOT freed.
++ */
++int amp_send_eth(const void *eth_frame, int len, u16 flags)
++{
++    int ret;
++    int head;
++    int tail;
++    int next_head;
++    struct amp_blk_stack *bs;
++    volatile struct amp_net_ring *ring;
++    ipc_block_handle_t block;
++    struct mailbox_event ev;
++
++    if (!ocm || !eth_frame)
++        return -1;
++
++    if (len <= 0 || len > AMP_IPC_MAX_FRAME_LEN)
++        return -1;
++
++    bs = &ocm->blk_stack;
++    ring = &ocm->C0_net_ring;
++
++    block = fetch_ipc_block(bs, AMP_MSG_TYPE_PKT, flags);
++    if (block == INVALID_BLOCK_HANDLE)
++    {
++        return -1;
++    }
++
++    ret = ipc_block_append_data(bs, block, eth_frame, (u32)len);
++    if (ret != 0)
++    {
++        free_ipc_block_chain(bs, block);
++        return -1;
++    }
++    dsb();
++
++    head = ring->head;
++    next_head = QUICK_MOD(head + 1, NUM_NBUF);
++    tail = ring->tail;
++    if (next_head == tail)
++    {
++        free_ipc_block_chain(bs, block);
++        return -1;
++    }
++
++    ring->pkts_idx[head] = (u32)block;
++    dsb();
++    ring->head = next_head;
++    dsb();
++
++    ev.tag = MB_EVENT_PKT_READY;
++    ev.val_l = 0;
++    ev.val_h = 0;
++    if (mailbox_push(&ev) != 0)
++    {
++        // Ring is already committed, keep ownership transferred to CORE0 path.
++        return -2;
++    }
++
++    return 0;
++}
+diff --git usr/anos/usr/amp_mailbox.c usr/anos/usr/amp_mailbox.c
+new file mode 100644
+index 0000000..7a83cd6
+--- /dev/null
++++ usr/anos/usr/amp_mailbox.c
+@@ -0,0 +1,38 @@
++#include "mailbox.h"
++#include "mb_constants.h"
++#include "xil_types.h"
++#include "xil_io.h"
++
++int is_mailbox_empty()
++{
++    u32 status = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_STATUS);
++    return status & 0x1;
++}
++
++int is_mailbox_full()
++{
++    u32 status = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE0_STATUS);
++    return status & 0x2;
++}
++
++int mailbox_push(struct mailbox_event *mb_ev)
++{
++    if (is_mailbox_full())
++        return -1;
++    Xil_Out32(MAILBOX_BASEADDR + MB_OFF_CORE0_VAL_L, mb_ev->val_l);
++    Xil_Out32(MAILBOX_BASEADDR + MB_OFF_CORE0_VAL_H, mb_ev->val_h);
++    dsb();
++    Xil_Out32(MAILBOX_BASEADDR + MB_OFF_CORE0_TAG, mb_ev->tag);
++    return 0;
++}
++
++int mailbox_pop(struct mailbox_event *mb_ev)
++{
++    if (is_mailbox_empty())
++        return -1;
++    mb_ev->val_l = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_VAL_L);
++    mb_ev->val_h = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_VAL_H);
++    dsb();
++    mb_ev->tag = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_TAG);
++    return 0;
++}
+diff --git usr/anos/usr/amp_printf.c usr/anos/usr/amp_printf.c
+new file mode 100644
+index 0000000..6a6646d
+--- /dev/null
++++ usr/anos/usr/amp_printf.c
+@@ -0,0 +1,62 @@
++#include <stdarg.h>
++#include "xil_types.h"
++#include "cmm_ocm.h"
++#include "amp_service.h"
++#include <stdio.h>
++#include "xpseudo_asm_gcc.h"
++
++static char global_log_buf[LOG_BUF_SIZE];
++
++static int logbuf_write(struct amp_log_buf *log, const char *data, int len)
++{
++    u32 wr = log->wr_idx;
++    u32 rd = log->rd_idx;
++
++    u32 free_space = QUICK_MOD((rd - wr - 1 + LOG_BUF_SIZE), LOG_BUF_SIZE);
++
++    if (len > (int)free_space)
++        len = free_space;
++
++    if (len == 0)
++        return 0;
++
++    u32 space_to_end = LOG_BUF_SIZE - wr;
++
++    if ((u32)len <= space_to_end)
++    {
++        memcpy((char *)&log->buf[wr], data, len);
++    }
++    else
++    {
++        memcpy((char *)&log->buf[wr], data, space_to_end);
++        memcpy((char *)&log->buf[0], data + space_to_end, len - space_to_end);
++    }
++
++    dmb();
++    log->wr_idx = QUICK_MOD(wr + len, LOG_BUF_SIZE);
++    return len;
++}
++
++int _amp_printf(const char *fmt, ...)
++{
++    va_list args;
++    struct amp_log_buf *log = &ocm->log;
++    int len;
++
++    va_start(args, fmt);
++
++    len = vsnprintf(global_log_buf, LOG_BUF_SIZE, fmt, args);
++    if (len < 0)
++    {
++        va_end(args);
++        return -1;
++    }
++
++    if (len >= LOG_BUF_SIZE)
++        len = LOG_BUF_SIZE - 1;
++
++    len = logbuf_write(log, global_log_buf, len);
++
++    va_end(args);
++    return len;
++}
+diff --git usr/anos/usr/amp_printf.h usr/anos/usr/amp_printf.h
+new file mode 100644
+index 0000000..e04c028
+--- /dev/null
++++ usr/anos/usr/amp_printf.h
+@@ -0,0 +1,10 @@
++#ifndef AMP_PRINTF_H
++#define AMP_PRINTF_H
++
++#ifndef amp_printf
++#define amp_printf _amp_printf
++#endif
++
++int _amp_printf(const char *fmt, ...);
++
++#endif // AMP_PRINTF_H
+diff --git usr/anos/usr/amp_service.c usr/anos/usr/amp_service.c
+new file mode 100644
+index 0000000..b9ceaec
+--- /dev/null
++++ usr/anos/usr/amp_service.c
+@@ -0,0 +1,218 @@
++#include "xil_io.h"
++#include "xil_cache_l.h"
++#include "xl2cc.h"
++#include "xil_cache.h"
++#include "xil_mmu.h"
++#include "xscugic.h"
++#include "xil_exception.h"
++#include "xparameters.h"
++#include "xscutimer.h"
++#include "xscugic.h"
++#include "cmm_ocm.h"
++#include <stdarg.h>
++#include <stdio.h>
++#include <string.h>
++
++#include "amp_service.h"
++#include "cmm_ocm.h"
++#include "mb_constants.h"
++#include "amp_printf.h"
++
++#include "xbsp_scugic.h"
++#include "anoscore.h"
++
++/* IRQ IDs*/
++#define CORE1_MAILBOLX_INT_ID MB_IRQ_CORE1
++
++struct amp_ocm_map *ocm;
++
++static void mailbox_isr(void *callback_ref)
++{
++    u32 tag, val_l, val_h;
++    while (!(Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_STATUS) & 0x1))
++    {
++        // 先读数据，最后读 TAG (触发 FIFO pop)
++        val_l = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_VAL_L);
++        val_h = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_VAL_H);
++        dsb();
++        tag = Xil_In32(MAILBOX_BASEADDR + MB_OFF_CORE1_TAG);
++
++        amp_printf("Baremetal received from Core 0: TAG=0x%x, VAL=0x%x, VAH=0x%x\n", tag, val_l, val_h);
++    }
++}
++
++int mailbox_init(void)
++{
++    int status;
++
++    status = XBSP_SCUGIC_Connect_Route_SPI(&g_scugic, CORE1_MAILBOLX_INT_ID,
++                                           (Xil_ExceptionHandler)mailbox_isr,
++                                           NULL);
++    if (status != XST_SUCCESS)
++    {
++        return status;
++    }
++
++    XScuGic_Enable(&g_scugic, CORE1_MAILBOLX_INT_ID);
++    return XST_SUCCESS;
++}
++
++////////////////////////////////
++// 系统初始化                  //
++////////////////////////////////
++int amp_sys_init()
++{
++    int status;
++
++    ocm = (struct amp_ocm_map *)OCM_BASE_ADDR;
++    Xil_SetTlbAttributes((UINTPTR)ocm, NORM_WB_CACHE);
++
++    /* 这里要和linux驱动中memremap的类型一致 */
++    for (u32 addr = 0x20000000; addr < 0x30000000; addr += 0x100000)
++    {
++        Xil_SetTlbAttributes(addr, NORM_WB_CACHE);
++    }
++
++    for (;;)
++    {
++        if (ocm->ctrl.magic == AMP_MAGIC_NUMBER)
++            break;
++        for (volatile int i = 0; i < 1000000; i++)
++            ;
++    }
++
++    if (ocm->ctrl.version != AMP_PROTOCOL_VERSION)
++    {
++        amp_printf("Protocal version mismatch\n");
++        return XST_FAILURE;
++    }
++    return XST_SUCCESS;
++}
++
++void amp_service_dcache_flush_range(uint8_t *addr, u32 len)
++{
++    if ((addr == NULL) || (len == 0U))
++    {
++        return;
++    }
++
++    u32 LocalAddr = addr;
++    u32 end;
++    u32 currmask;
++
++    /* L2 Clean by Physical Address register */
++    volatile u32 *L2CC_CLEAN_PA = (volatile u32 *)(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_CLEAN_PA_OFFSET);
++
++    if (len == 0U)
++    {
++        return;
++    }
++
++    /* Disable interrupts to ensure atomicity for small transfers */
++    currmask = mfcpsr();
++#ifndef IRQ_FIQ_MASK
++#define IRQ_FIQ_MASK 0xC0U
++#endif
++    mtcpsr(currmask | IRQ_FIQ_MASK);
++
++    end = LocalAddr + len;
++    LocalAddr &= ~(CACHELINE_SIZE - 1U);
++
++    /* Clean each cache line from L1 and L2 */
++    while (LocalAddr < end)
++    {
++        /* Clean L1 D-cache line (L1 → L2) */
++#if defined(__GNUC__) || defined(__ICCARM__)
++        /* Use DCCMVAC instead of DCCIMVAC (clean only, no invalidate) */
++        __asm__ __volatile__("mcr p15, 0, %0, c7, c10, 1" ::"r"(LocalAddr) : "memory");
++#else
++        {
++            volatile register u32 Reg __asm(XREG_CP15_CLEAN_DC_LINE_MVA_POC);
++            Reg = LocalAddr;
++        }
++#endif
++
++        /* Clean L2 cache line (L2 → DDR) */
++        *L2CC_CLEAN_PA = LocalAddr;
++
++        LocalAddr += CACHELINE_SIZE;
++    }
++
++    /* Cache sync - wait for all L2 operations to complete */
++    Xil_Out32(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_SYNC_OFFSET, 0x0U);
++
++    /* Poll until sync completes (bit 0 is cleared by hardware) */
++    while (Xil_In32(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_SYNC_OFFSET) & 0x1U)
++        ;
++
++    dsb();
++
++    mtcpsr(currmask);
++}
++
++void amp_service_dcache_invalidate_range(uint8_t *addr, u32 len)
++{
++    if ((addr == NULL) || (len == 0U))
++    {
++        return;
++    }
++
++    {
++        const u32 cacheline = 32U;
++        u32 tempadr = (u32)(UINTPTR)addr;
++        u32 tempend;
++        u32 currmask;
++
++        volatile u32 *l2_inval_pa = (volatile u32 *)(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_INVLD_PA_OFFSET);
++        volatile u32 *l2_clean_inval_pa = (volatile u32 *)(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_INV_CLN_PA_OFFSET);
++
++#ifndef IRQ_FIQ_MASK
++#define IRQ_FIQ_MASK 0xC0U
++#endif
++        currmask = mfcpsr();
++        mtcpsr(currmask | IRQ_FIQ_MASK);
++
++        tempend = tempadr + len;
++
++        if ((tempadr & (cacheline - 1U)) != 0U)
++        {
++            tempadr &= (~(cacheline - 1U));
++
++            /* Flush first unaligned line before invalidation to avoid data loss. */
++            Xil_L1DCacheFlushLine(tempadr);
++            *l2_clean_inval_pa = tempadr;
++            Xil_Out32(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_SYNC_OFFSET, 0x0U);
++
++            tempadr += cacheline;
++        }
++
++        if ((tempend & (cacheline - 1U)) != 0U)
++        {
++            tempend &= (~(cacheline - 1U));
++
++            /* Flush last unaligned line before invalidation to avoid data loss. */
++            Xil_L1DCacheFlushLine(tempend);
++            *l2_clean_inval_pa = tempend;
++            Xil_Out32(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_SYNC_OFFSET, 0x0U);
++        }
++
++        while (tempadr < tempend)
++        {
++            *l2_inval_pa = tempadr;
++            Xil_Out32(XPS_L2CC_BASEADDR + XPS_L2CC_CACHE_SYNC_OFFSET, 0x0U);
++
++#if defined(__GNUC__) || defined(__ICCARM__)
++            asm_cp15_inval_dc_line_mva_poc(tempadr);
++#else
++            {
++                volatile register u32 Reg __asm(XREG_CP15_INVAL_DC_LINE_MVA_POC);
++                Reg = tempadr;
++            }
++#endif
++            tempadr += cacheline;
++        }
++
++        dsb();
++        mtcpsr(currmask);
++    }
++}
+diff --git usr/anos/usr/amp_service.h usr/anos/usr/amp_service.h
+new file mode 100644
+index 0000000..5ecdc87
+--- /dev/null
++++ usr/anos/usr/amp_service.h
+@@ -0,0 +1,26 @@
++#ifndef AMP_SERVICE_H
++#define AMP_SERVICE_H
++
++#include "xil_types.h"
++
++extern struct amp_ocm_map *ocm;
++
++/**
++ * ************************************************************************
++ * @brief
++ *      Set up amp runtime.
++ *
++ * @return XST_FAILURE on failure,  XST_SUCCESS on success.
++ * ************************************************************************
++ */
++int amp_sys_init();
++
++int mailbox_init(void);
++
++int amp_send_eth(const void *eth_frame, int len, u16 flags);
++
++void amp_service_dcache_flush_range(uint8_t *addr, u32 len);
++
++void amp_service_dcache_invalidate_range(uint8_t *addr, u32 len);
++
++#endif // _AMP_SERVICE_H_

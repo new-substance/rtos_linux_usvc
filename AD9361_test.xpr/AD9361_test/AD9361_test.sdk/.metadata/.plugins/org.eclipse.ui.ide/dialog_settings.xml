@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<section name="Workbench">
+	<list key="org.eclipse.ui.internal.wizards.datatransfer.SmartImportRootWizardPage.knownSources">
+		<item value="/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/output"/>
+		<item value="/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/app_bsp"/>
+		<item value="/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/device_tree_bsp_0"/>
+		<item value="/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/fsbl_bsp"/>
+		<item value="/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/fsbl"/>
+		<item value="/home/paprika/project/xilinx-linux/workspace/hybrid_arch_test/pl/HA_OS_9361PL_driver/AD9361_test.sdk/app"/>
+	</list>
+	<section name="CleanDialogSettings">
+		<item value="563" key="DIALOG_WIDTH"/>
+		<item value="true" key="BUILD_ALL"/>
+		<item value="false" key="TOGGLE_SELECTED"/>
+		<item value="495" key="DIALOG_HEIGHT"/>
+		<item value="714" key="DIALOG_X_ORIGIN"/>
+		<item value="279" key="DIALOG_Y_ORIGIN"/>
+		<item value="true" key="BUILD_NOW"/>
+	</section>
+	<section name="ExternalProjectImportWizard">
+		<item value="false" key="WizardProjectsImportPage.STORE_NESTED_PROJECTS"/>
+		<item value="false" key="WizardProjectsImportPage.STORE_COPY_PROJECT_ID"/>
+		<item value="false" key="WizardProjectsImportPage.STORE_ARCHIVE_SELECTED"/>
+		<list key="WizardProjectsImportPage.STORE_DIRECTORIES">
+			<item value="F:\selfnet_new_arch\Hybired\AD9361_test.xpr\AD9361_test\AD9361_test.sdk"/>
+		</list>
+		<list key="WizardProjectsImportPage.STORE_ARCHIVES">
+			<item value=""/>
+		</list>
+	</section>
+</section>

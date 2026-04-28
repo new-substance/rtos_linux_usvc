@@ -1,0 +1,4734 @@
+/* ecc.c
+ *
+ * Copyright (C) 2006-2023 wolfSSL Inc.
+ *
+ * This file is part of wolfSSL.
+ *
+ * wolfSSL is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * wolfSSL is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA 02110-1335, USA
+ */
+#include"types.h"
+#include"random.h"
+
+#ifdef HAVE_CONFIG_H
+    #include <config.h>
+#endif
+
+/* in case user set HAVE_ECC there */
+//#include <wolfssl/wolfcrypt/settings.h>
+
+#ifdef WOLFSSL_ECC_NO_SMALL_STACK
+#undef WOLFSSL_SMALL_STACK
+#undef WOLFSSL_SMALL_STACK_CACHE
+#endif
+
+/*
+Possible ECC enable options:
+ * HAVE_ECC:            Overall control of ECC                  default: on
+ * HAVE_ECC_ENCRYPT:    ECC encrypt/decrypt w/AES and HKDF      default: off    deleted!
+ * HAVE_ECC_SIGN:       ECC sign                                default: on     deleted!
+ * HAVE_ECC_VERIFY:     ECC verify                              default: on
+ * HAVE_ECC_DHE:        ECC build shared secret                 default: on
+ * HAVE_ECC_CDH:        ECC cofactor DH shared secret           default: off
+ * HAVE_ECC_KEY_IMPORT: ECC Key import                          default: on
+ * HAVE_ECC_KEY_EXPORT: ECC Key export                          default: on
+ * ECC_SHAMIR:          Enables Shamir calc method              default: on
+ * HAVE_COMP_KEY:       Enables compressed key                  default: off    deleted!
+ * WOLFSSL_VALIDATE_ECC_IMPORT: Validate ECC key on import      default: off    deleted!
+ * WOLFSSL_VALIDATE_ECC_KEYGEN: Validate ECC key gen            default: off    deleted!
+ * WOLFSSL_CUSTOM_CURVES: Allow non-standard curves.            default: off    deleted!
+ *                        Includes the curve "a" variable in calculation
+ * ECC_DUMP_OID:        Enables dump of OID encoding and sum    default: off    deleted!
+ * ECC_CACHE_CURVE:     Enables cache of curve info to improve performance
+ *                                                              default: off    deleted!
+ * FP_ECC:              ECC Fixed Point Cache                   default: off    deleted!
+ *                      FP cache is not supported for SECP160R1, SECP160R2,
+ *                      SECP160K1 and SECP224K1. These do not work with scalars
+ *                      that are the length of the order when the order is
+ *                      longer than the prime. Use wc_ecc_fp_free to free cache.
+ * USE_ECC_B_PARAM:     Enable ECC curve B param                default: off    deleted!
+ *                      (on for HAVE_COMP_KEY)
+ * WOLFSSL_ECC_CURVE_STATIC:                                    default off (on for windows)    deleted!
+ *                      For the ECC curve parameters `ecc_set_type` use fixed
+ *                      array for hex string
+ * WC_ECC_NONBLOCK:     Enable non-blocking support for sign/verify.
+ *                      Requires SP with WOLFSSL_SP_NONBLOCK
+ * WC_ECC_NONBLOCK_ONLY Enable the non-blocking function only, no fall-back to
+ *                      normal blocking API's
+ * WOLFSSL_ECDSA_SET_K: Enables the setting of the 'k' value to use during ECDSA
+ *                      signing. If the value is invalid, a new random 'k' is
+ *                      generated in the loop. (For testing)
+ *                                                              default: off    deleted!
+ * WOLFSSL_ECDSA_SET_K_ONE_LOOP:
+ *                      Enables the setting of the 'k' value to use during ECDSA
+ *                      signing. If the value is invalid then an error is
+ *                      returned rather than generating a new 'k'. (For testing)
+ *                                                              default: off    deleted!
+ * WOLFSSL_ECDSA_DETERMINISTIC_K: Enables RFC6979 implementation of
+ *                      deterministic ECC signatures. The following function
+ *                      can be used to set the deterministic signing flag in the
+ *                      ecc key structure.
+ *                      int wc_ecc_set_deterministic(ecc_key* key, byte flag)
+ *                                                              default: off    deleted!
+ *
+ * WOLFSSL_ECDSA_DETERMINISTIC_K_VARIANT: RFC6979 lists a variant that uses the
+ *                      hash directly instead of doing bits2octets(H(m)), when
+ *                      the variant macro is used the bits2octets operation on
+ *                      the hash is removed.
+ *                                                              default: off    deleted!
+ *
+ * WC_PROTECT_ENCRYPTED_MEM:
+ *                      Enables implementations that protect data that is in
+ *                      encrypted memory.
+ *                                                              default: off
+ * WOLFSSL_ECC_GEN_REJECT_SAMPLING
+ *                      Enables generation of scalar (private key and ECDSA
+ *                      nonce) to be performed using reject sampling algorithm.
+ *                      Use this when CPU state can be closely observed by
+ *                      attacker.
+ *                                                              default: off    deleted!
+ */
+
+/*
+ECC Curve Types:
+ * NO_ECC_SECP          Disables SECP curves                    default: off (not defined)
+ * HAVE_ECC_SECPR2      Enables SECP R2 curves                  default: off
+ * HAVE_ECC_SECPR3      Enables SECP R3 curves                  default: off
+ * HAVE_ECC_BRAINPOOL   Enables Brainpool curves                default: off    deleted!
+ * HAVE_ECC_KOBLITZ     Enables Koblitz curves                  default: off
+ * WOLFSSL_SM2          Enables SM2 curves                      default: off
+ */
+
+/*
+ECC Curve Sizes:
+ * ECC_USER_CURVES: Allows custom combination of key sizes below
+ * HAVE_ALL_CURVES: Enable all key sizes (on unless ECC_USER_CURVES is defined)
+ * ECC_MIN_KEY_SZ: Minimum supported ECC key size
+ * HAVE_ECC112: 112 bit key
+ * HAVE_ECC128: 128 bit key
+ * HAVE_ECC160: 160 bit key
+ * HAVE_ECC192: 192 bit key
+ * HAVE_ECC224: 224 bit key
+ * HAVE_ECC239: 239 bit key
+ * NO_ECC256: Disables 256 bit key (on by default)
+ * HAVE_ECC320: 320 bit key
+ * HAVE_ECC384: 384 bit key
+ * HAVE_ECC512: 512 bit key
+ * HAVE_ECC521: 521 bit key
+ */
+
+/* public ASN interface */
+//#include <wolfssl/wolfcrypt/asn_public.h>
+//
+//#include <wolfssl/wolfcrypt/ecc.h>
+//#include <wolfssl/wolfcrypt/asn.h>
+//#include <wolfssl/wolfcrypt/error-crypt.h>
+//#include <wolfssl/wolfcrypt/logging.h>
+//#include <wolfssl/wolfcrypt/types.h>
+
+#include "ecc.h"
+
+#ifdef WOLFSSL_HAVE_SP_ECC
+//#include <wolfssl/wolfcrypt/sp.h>
+#endif
+
+#define GEN_MEM_ERR MP_MEM
+
+#define HAVE_ECC_VERIFY_HELPER
+
+#define HAVE_ECC_MAKE_PUB
+
+
+
+#if defined(WOLFSSL_SP_MATH_ALL) && SP_INT_BITS < MAX_ECC_BITS_NEEDED
+#define MAX_ECC_BITS_USE    SP_INT_BITS
+#else
+#define MAX_ECC_BITS_USE    MAX_ECC_BITS_NEEDED
+#endif
+
+#if !defined(WOLFSSL_CUSTOM_CURVES) && (ECC_MIN_KEY_SZ > 160) && \
+    (!defined(HAVE_ECC_KOBLITZ) || (ECC_MIN_KEY_SZ > 224))
+
+#define ECC_KEY_MAX_BITS(key)                                       \
+    ((((key) == NULL) || ((key)->dp == NULL)) ? MAX_ECC_BITS_USE :  \
+        ((unsigned)((key)->dp->size * 8)))
+#define ECC_KEY_MAX_BITS_NONULLCHECK(key)                           \
+    (((key)->dp == NULL) ? MAX_ECC_BITS_USE :                       \
+        ((unsigned)((key)->dp->size * 8)))
+
+#else
+
+/* Add one bit for cases when order is a bit greater than prime. */
+#define ECC_KEY_MAX_BITS(key)                                       \
+    ((((key) == NULL) || ((key)->dp == NULL)) ? MAX_ECC_BITS_USE :  \
+        ((unsigned)((key)->dp->size * 8 + 1)))
+#define ECC_KEY_MAX_BITS_NONULLCHECK(key)                           \
+    (((key)->dp == NULL) ? MAX_ECC_BITS_USE :                       \
+        ((unsigned)((key)->dp->size * 8 + 1)))
+
+#endif
+
+/* forward declarations */
+static int  wc_ecc_new_point_ex(ecc_point** point, void* heap);
+static void wc_ecc_del_point_ex(ecc_point* p, void* heap);
+
+/* internal ECC states */
+enum {
+    ECC_STATE_NONE = 0,
+
+    ECC_STATE_SHARED_SEC_GEN,
+    ECC_STATE_SHARED_SEC_RES,
+
+    ECC_STATE_SIGN_DO,
+    ECC_STATE_SIGN_ENCODE,
+
+    ECC_STATE_VERIFY_DECODE,
+    ECC_STATE_VERIFY_DO,
+    ECC_STATE_VERIFY_RES
+};
+
+
+/* map
+   ptmul -> mulmod
+*/
+
+/* 256-bit curve on by default whether user curves or not */
+#if (defined(HAVE_ECC112) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 112
+    #define ECC112
+#endif
+#if (defined(HAVE_ECC128) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 128
+    #define ECC128
+#endif
+#if (defined(HAVE_ECC160) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 160
+    #define ECC160
+#endif
+#if (defined(HAVE_ECC192) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 192
+    #define ECC192
+#endif
+#if (defined(HAVE_ECC224) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 224
+    #define ECC224
+#endif
+#if (defined(HAVE_ECC239) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 239
+    #define ECC239
+#endif
+#if (!defined(NO_ECC256)  || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 256
+    #define ECC256
+#endif
+#if (defined(HAVE_ECC320) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 320
+    #define ECC320
+#endif
+#if (defined(HAVE_ECC384) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 384
+    #define ECC384
+#endif
+#if (defined(HAVE_ECC512) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 512
+    #define ECC512
+#endif
+#if (defined(HAVE_ECC521) || defined(HAVE_ALL_CURVES)) && ECC_MIN_KEY_SZ <= 521
+    #define ECC521
+#endif
+
+/* The encoded OID's for ECC curves */
+#ifdef ECC112
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP112R1    {0x2B,0x81,0x04,0x00,0x06}
+            #define CODED_SECP112R1_SZ 5
+            static const ecc_oid_t ecc_oid_secp112r1[] = CODED_SECP112R1;
+        #define ecc_oid_secp112r1_sz CODED_SECP112R1_SZ
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC112 */
+#ifdef ECC128
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP128R1    {0x2B,0x81,0x04,0x00,0x1C}
+            #define CODED_SECP128R1_SZ 5
+            static const ecc_oid_t ecc_oid_secp128r1[] = CODED_SECP128R1;
+        #define ecc_oid_secp128r1_sz CODED_SECP128R1_SZ
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC128 */
+#ifdef ECC160
+#ifndef FP_ECC
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP160R1    {0x2B,0x81,0x04,0x00,0x08}
+            #define CODED_SECP160R1_SZ 5
+            static const ecc_oid_t ecc_oid_secp160r1[] = CODED_SECP160R1;
+        #define ecc_oid_secp160r1_sz CODED_SECP160R1_SZ
+    #endif /* !NO_ECC_SECP */
+    #ifdef HAVE_ECC_SECPR2
+            #define CODED_SECP160R2    {0x2B,0x81,0x04,0x00,0x1E}
+            #define CODED_SECP160R2_SZ 5
+            static const ecc_oid_t ecc_oid_secp160r2[] = CODED_SECP160R2;
+        #define ecc_oid_secp160r2_sz CODED_SECP160R2_SZ
+    #endif /* HAVE_ECC_SECPR2 */
+#endif /* !FP_ECC */
+#endif /* ECC160 */
+#ifdef ECC192
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP192R1    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x01}
+            #define CODED_SECP192R1_SZ 8
+            static const ecc_oid_t ecc_oid_secp192r1[] = CODED_SECP192R1;
+        #define ecc_oid_secp192r1_sz CODED_SECP192R1_SZ
+    #endif /* !NO_ECC_SECP */
+    #ifdef HAVE_ECC_SECPR2
+            #define CODED_PRIME192V2    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x02}
+            #define CODED_PRIME192V2_SZ 8
+            static const ecc_oid_t ecc_oid_prime192v2[] = CODED_PRIME192V2;
+        #define ecc_oid_prime192v2_sz CODED_PRIME192V2_SZ
+    #endif /* HAVE_ECC_SECPR2 */
+    #ifdef HAVE_ECC_SECPR3
+            #define CODED_PRIME192V3    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x03}
+            #define CODED_PRIME192V3_SZ 8
+            static const ecc_oid_t ecc_oid_prime192v3[] = CODED_PRIME192V3;
+        #define ecc_oid_prime192v3_sz CODED_PRIME192V3_SZ
+    #endif /* HAVE_ECC_SECPR3 */
+#endif /* ECC192 */
+#ifdef ECC224
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP224R1    {0x2B,0x81,0x04,0x00,0x21}
+            #define CODED_SECP224R1_SZ 5
+            static const ecc_oid_t ecc_oid_secp224r1[] = CODED_SECP224R1;
+        #define ecc_oid_secp224r1_sz CODED_SECP224R1_SZ
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC224 */
+#ifdef ECC239
+    #ifndef NO_ECC_SECP
+            #define CODED_PRIME239V1    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x04}
+            #define CODED_PRIME239V1_SZ 8
+            static const ecc_oid_t ecc_oid_prime239v1[] = CODED_PRIME239V1;
+        #define ecc_oid_prime239v1_sz CODED_PRIME239V1_SZ
+    #endif /* !NO_ECC_SECP */
+    #ifdef HAVE_ECC_SECPR2
+            #define CODED_PRIME239V2    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x05}
+            #define CODED_PRIME239V2_SZ 8
+            static const ecc_oid_t ecc_oid_prime239v2[] = CODED_PRIME239V2;
+        #define ecc_oid_prime239v2_sz CODED_PRIME239V2_SZ
+    #endif /* HAVE_ECC_SECPR2 */
+    #ifdef HAVE_ECC_SECPR3
+            #define CODED_PRIME239V3    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x06}
+            #define CODED_PRIME239V3_SZ 8
+            static const ecc_oid_t ecc_oid_prime239v3[] = CODED_PRIME239V3;
+        #define ecc_oid_prime239v3_sz CODED_PRIME239V3_SZ
+    #endif /* HAVE_ECC_SECPR3 */
+#endif /* ECC239 */
+#ifdef ECC256
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP256R1    {0x2A,0x86,0x48,0xCE,0x3D,0x03,0x01,0x07}
+            #define CODED_SECP256R1_SZ 8
+            static const ecc_oid_t ecc_oid_secp256r1[] = CODED_SECP256R1;
+        #define ecc_oid_secp256r1_sz CODED_SECP256R1_SZ
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC256 */
+    #if defined(WOLFSSL_SM2)
+            #define CODED_SM2P256V1 {0x2A,0x81,0x1C,0xCF,0x55,0x01,0x82,0x2d}
+            #define CODED_SM2P256V1_SZ 8
+            static const ecc_oid_t ecc_oid_sm2p256v1[] = CODED_SM2P256V1;
+        #define ecc_oid_sm2p256v1_sz CODED_SM2P256V1_SZ
+    #endif /* WOLFSSL_SM2 */
+#ifdef ECC320
+#endif /* ECC320 */
+#ifdef ECC384
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP384R1    {0x2B,0x81,0x04,0x00,0x22}
+            #define CODED_SECP384R1_SZ 5
+            static const ecc_oid_t ecc_oid_secp384r1[] = CODED_SECP384R1;
+            #define CODED_SECP384R1_OID ecc_oid_secp384r1
+        #define ecc_oid_secp384r1_sz CODED_SECP384R1_SZ
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC384 */
+#ifdef ECC521
+    #ifndef NO_ECC_SECP
+            #define CODED_SECP521R1     {0x2B,0x81,0x04,0x00,0x23}
+            #define CODED_SECP521R1_SZ 5
+            static const ecc_oid_t ecc_oid_secp521r1[] = CODED_SECP521R1;
+        #define ecc_oid_secp521r1_sz CODED_SECP521R1_SZ
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC521 */
+
+
+/* This holds the key settings.
+   ***MUST*** be organized by size from smallest to largest. */
+
+const ecc_set_type ecc_sets[] = {
+#ifdef ECC112
+    #ifndef NO_ECC_SECP
+    {
+        14,                             /* size/bytes */
+        ECC_SECP112R1,                  /* ID         */
+        "SECP112R1",                    /* curve name */
+        "DB7C2ABF62E35E668076BEAD208B", /* prime      */
+        "DB7C2ABF62E35E668076BEAD2088", /* A          */
+        "659EF8BA043916EEDE8911702B22", /* B          */
+        "DB7C2ABF62E35E7628DFAC6561C5", /* order      */
+        "9487239995A5EE76B55F9C2F098",  /* Gx         */
+        "A89CE5AF8724C0A23E0E0FF77500", /* Gy         */
+        ecc_oid_secp112r1,              /* oid/oidSz  */
+        ecc_oid_secp112r1_sz,
+        ECC_SECP112R1_OID,              /* oid sum    */
+        1,                              /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC112 */
+#ifdef ECC128
+    #ifndef NO_ECC_SECP
+    {
+        16,                                 /* size/bytes */
+        ECC_SECP128R1,                      /* ID         */
+        "SECP128R1",                        /* curve name */
+        "FFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFF", /* prime      */
+        "FFFFFFFDFFFFFFFFFFFFFFFFFFFFFFFC", /* A          */
+        "E87579C11079F43DD824993C2CEE5ED3", /* B          */
+        "FFFFFFFE0000000075A30D1B9038A115", /* order      */
+        "161FF7528B899B2D0C28607CA52C5B86", /* Gx         */
+        "CF5AC8395BAFEB13C02DA292DDED7A83", /* Gy         */
+        ecc_oid_secp128r1,                  /* oid/oidSz  */
+        ecc_oid_secp128r1_sz,
+        ECC_SECP128R1_OID,                  /* oid sum    */
+        1,                                  /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC128 */
+#ifdef ECC160
+#ifndef FP_ECC
+    #ifndef NO_ECC_SECP
+    {
+        20,                                         /* size/bytes */
+        ECC_SECP160R1,                              /* ID         */
+        "SECP160R1",                                /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFF", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF7FFFFFFC", /* A          */
+        "1C97BEFC54BD7A8B65ACF89F81D4D4ADC565FA45", /* B          */
+        "100000000000000000001F4C8F927AED3CA752257",/* order      */
+        "4A96B5688EF573284664698968C38BB913CBFC82", /* Gx         */
+        "23A628553168947D59DCC912042351377AC5FB32", /* Gy         */
+        ecc_oid_secp160r1,                          /* oid/oidSz  */
+        ecc_oid_secp160r1_sz,
+        ECC_SECP160R1_OID,                          /* oid sum    */
+        1,                                          /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+    #ifdef HAVE_ECC_SECPR2
+    {
+        20,                                         /* size/bytes */
+        ECC_SECP160R2,                              /* ID         */
+        "SECP160R2",                                /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFAC73", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFAC70", /* A          */
+        "B4E134D3FB59EB8BAB57274904664D5AF50388BA", /* B          */
+        "100000000000000000000351EE786A818F3A1A16B",/* order      */
+        "52DCB034293A117E1F4FF11B30F7199D3144CE6D", /* Gx         */
+        "FEAFFEF2E331F296E071FA0DF9982CFEA7D43F2E", /* Gy         */
+        ecc_oid_secp160r2,                          /* oid/oidSz  */
+        ecc_oid_secp160r2_sz,
+        ECC_SECP160R2_OID,                          /* oid sum    */
+        1,                                          /* cofactor   */
+    },
+    #endif /* HAVE_ECC_SECPR2 */
+#endif /* !FP_ECC */
+#endif /* ECC160 */
+#ifdef ECC192
+    #ifndef NO_ECC_SECP
+    {
+        24,                                                 /* size/bytes */
+        ECC_SECP192R1,                                      /* ID         */
+        "SECP192R1",                                        /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFF", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFC", /* A          */
+        "64210519E59C80E70FA7E9AB72243049FEB8DEECC146B9B1", /* B          */
+        "FFFFFFFFFFFFFFFFFFFFFFFF99DEF836146BC9B1B4D22831", /* order      */
+        "188DA80EB03090F67CBF20EB43A18800F4FF0AFD82FF1012", /* Gx         */
+        "7192B95FFC8DA78631011ED6B24CDD573F977A11E794811",  /* Gy         */
+        ecc_oid_secp192r1,                                  /* oid/oidSz  */
+        ecc_oid_secp192r1_sz,
+        ECC_SECP192R1_OID,                                  /* oid sum    */
+        1,                                                  /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+    #ifdef HAVE_ECC_SECPR2
+    {
+        24,                                                 /* size/bytes */
+        ECC_PRIME192V2,                                     /* ID         */
+        "PRIME192V2",                                       /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFF", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFC", /* A          */
+        "CC22D6DFB95C6B25E49C0D6364A4E5980C393AA21668D953", /* B          */
+        "FFFFFFFFFFFFFFFFFFFFFFFE5FB1A724DC80418648D8DD31", /* order      */
+        "EEA2BAE7E1497842F2DE7769CFE9C989C072AD696F48034A", /* Gx         */
+        "6574D11D69B6EC7A672BB82A083DF2F2B0847DE970B2DE15", /* Gy         */
+        ecc_oid_prime192v2,                                 /* oid/oidSz  */
+        ecc_oid_prime192v2_sz,
+        ECC_PRIME192V2_OID,                                 /* oid sum    */
+        1,                                                  /* cofactor   */
+    },
+    #endif /* HAVE_ECC_SECPR2 */
+    #ifdef HAVE_ECC_SECPR3
+    {
+        24,                                                 /* size/bytes */
+        ECC_PRIME192V3,                                     /* ID         */
+        "PRIME192V3",                                       /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFF", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFC", /* A          */
+        "22123DC2395A05CAA7423DAECCC94760A7D462256BD56916", /* B          */
+        "FFFFFFFFFFFFFFFFFFFFFFFF7A62D031C83F4294F640EC13", /* order      */
+        "7D29778100C65A1DA1783716588DCE2B8B4AEE8E228F1896", /* Gx         */
+        "38A90F22637337334B49DCB66A6DC8F9978ACA7648A943B0", /* Gy         */
+        ecc_oid_prime192v3,                                 /* oid/oidSz  */
+        ecc_oid_prime192v3_sz,
+        ECC_PRIME192V3_OID,                                 /* oid sum    */
+        1,                                                  /* cofactor   */
+    },
+    #endif /* HAVE_ECC_SECPR3 */
+#endif /* ECC192 */
+#ifdef ECC224
+    #ifndef NO_ECC_SECP
+    {
+        28,                                                         /* size/bytes */
+        ECC_SECP224R1,                                              /* ID         */
+        "SECP224R1",                                                /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF000000000000000000000001", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFE", /* A          */
+        "B4050A850C04B3ABF54132565044B0B7D7BFD8BA270B39432355FFB4", /* B          */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFF16A2E0B8F03E13DD29455C5C2A3D", /* order      */
+        "B70E0CBD6BB4BF7F321390B94A03C1D356C21122343280D6115C1D21", /* Gx         */
+        "BD376388B5F723FB4C22DFE6CD4375A05A07476444D5819985007E34", /* Gy         */
+        ecc_oid_secp224r1,                                          /* oid/oidSz  */
+        ecc_oid_secp224r1_sz,
+		209,//ECC_SECP224R1_OID,                                          /* oid sum    */
+        1,                                                          /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC224 */
+#ifdef ECC239
+//    #ifndef NO_ECC_SECP
+//    {
+//        30,                                                             /* size/bytes */
+//        ECC_PRIME239V1,                                                 /* ID         */
+//        "PRIME239V1",                                                   /* curve name */
+//        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFFFFF8000000000007FFFFFFFFFFF", /* prime      */
+//        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFFFFF8000000000007FFFFFFFFFFC", /* A          */
+//        "6B016C3BDCF18941D0D654921475CA71A9DB2FB27D1D37796185C2942C0A", /* B          */
+//        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFF9E5E9A9F5D9071FBD1522688909D0B", /* order      */
+//        "0FFA963CDCA8816CCC33B8642BEDF905C3D358573D3F27FBBD3B3CB9AAAF", /* Gx         */
+//        "7DEBE8E4E90A5DAE6E4054CA530BA04654B36818CE226B39FCCB7B02F1AE", /* Gy         */
+//        ecc_oid_prime239v1,                                             /* oid/oidSz  */
+//        ecc_oid_prime239v1_sz,
+//        ECC_PRIME239V1_OID,                                             /* oid sum    */
+//        1,                                                              /* cofactor   */
+//    },
+    #endif /* !NO_ECC_SECP */
+    #ifdef HAVE_ECC_SECPR2
+    {
+        30,                                                             /* size/bytes */
+        ECC_PRIME239V2,                                                 /* ID         */
+        "PRIME239V2",                                                   /* curve name */
+        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFFFFF8000000000007FFFFFFFFFFF", /* prime      */
+        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFFFFF8000000000007FFFFFFFFFFC", /* A          */
+        "617FAB6832576CBBFED50D99F0249C3FEE58B94BA0038C7AE84C8C832F2C", /* B          */
+        "7FFFFFFFFFFFFFFFFFFFFFFF800000CFA7E8594377D414C03821BC582063", /* order      */
+        "38AF09D98727705120C921BB5E9E26296A3CDCF2F35757A0EAFD87B830E7", /* Gx         */
+        "5B0125E4DBEA0EC7206DA0FC01D9B081329FB555DE6EF460237DFF8BE4BA", /* Gy         */
+        ecc_oid_prime239v2,                                             /* oid/oidSz  */
+        ecc_oid_prime239v2_sz,
+        ECC_PRIME239V2_OID,                                             /* oid sum    */
+        1,                                                              /* cofactor   */
+    },
+    #endif /* HAVE_ECC_SECPR2 */
+    #ifdef HAVE_ECC_SECPR3
+    {
+        30,                                                             /* size/bytes */
+        ECC_PRIME239V3,                                                 /* ID         */
+        "PRIME239V3",                                                   /* curve name */
+        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFFFFF8000000000007FFFFFFFFFFF", /* prime      */
+        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFFFFFFFF8000000000007FFFFFFFFFFC", /* A          */
+        "255705FA2A306654B1F4CB03D6A750A30C250102D4988717D9BA15AB6D3E", /* B          */
+        "7FFFFFFFFFFFFFFFFFFFFFFF7FFFFF975DEB41B3A6057C3C432146526551", /* order      */
+        "6768AE8E18BB92CFCF005C949AA2C6D94853D0E660BBF854B1C9505FE95A", /* Gx         */
+        "1607E6898F390C06BC1D552BAD226F3B6FCFE48B6E818499AF18E3ED6CF3", /* Gy         */
+        ecc_oid_prime239v3,                                             /* oid/oidSz  */
+        ecc_oid_prime239v3_sz,
+        ECC_PRIME239V3_OID,                                             /* oid sum    */
+        1,                                                              /* cofactor   */
+    },
+    #endif /* HAVE_ECC_SECPR3 */
+//#endif /* ECC239 */
+#ifdef ECC256
+    #ifndef NO_ECC_SECP
+    {
+        32,                                                                 /* size/bytes */
+        ECC_SECP256R1,                                                      /* ID         */
+        "SECP256R1",                                                        /* curve name */
+        "FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFF", /* prime      */
+        "FFFFFFFF00000001000000000000000000000000FFFFFFFFFFFFFFFFFFFFFFFC", /* A          */
+        "5AC635D8AA3A93E7B3EBBD55769886BC651D06B0CC53B0F63BCE3C3E27D2604B", /* B          */
+        "FFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551", /* order      */
+        "6B17D1F2E12C4247F8BCE6E563A440F277037D812DEB33A0F4A13945D898C296", /* Gx         */
+        "4FE342E2FE1A7F9B8EE7EB4A7C0F9E162BCE33576B315ECECBB6406837BF51F5", /* Gy         */
+        ecc_oid_secp256r1,                                                  /* oid/oidSz  */
+        ecc_oid_secp256r1_sz,
+        526,  //ECC_SECP256R1_OID                                                /* oid sum    */
+        1,                                                                  /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC256 */
+    #if defined(WOLFSSL_SM2)
+    {
+        32,                                                     /* size/bytes */
+        ECC_SM2P256V1,                                          /* ID         */
+        "SM2P256V1",                                            /* curve name */
+
+        /* bottom of draft-shen-sm2-ecdsa-02, recommended values */
+        "FFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000FFFFFFFFFFFFFFFF", /* prime */
+        "FFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF00000000FFFFFFFFFFFFFFFC", /* A */
+        "28E9FA9E9D9F5E344D5A9E4BCF6509A7F39789F515AB8F92DDBCBD414D940E93", /* B */
+        "FFFFFFFEFFFFFFFFFFFFFFFFFFFFFFFF7203DF6B21C6052B53BBF40939D54123", /* order */
+        "32C4AE2C1F1981195F9904466A39C9948FE30BBFF2660BE1715A4589334C74C7", /* Gx */
+        "BC3736A2F4F6779C59BDCEE36B692153D0A9877CC62A474002DF32E52139F0A0", /* Gy */
+        ecc_oid_sm2p256v1,                                      /* oid/oidSz  */
+        ecc_oid_sm2p256v1_sz,
+        ECC_SM2P256V1_OID,                                      /* oid sum    */
+        1,                                                      /* cofactor   */
+    },
+    #endif /* WOLFSSL_SM2 */
+#ifdef ECC320
+#endif /* ECC320 */
+#ifdef ECC384
+    #ifndef NO_ECC_SECP
+    {
+        48,                                                                                                 /* size/bytes */
+        ECC_SECP384R1,                                                                                      /* ID         */
+        "SECP384R1",                                                                                        /* curve name */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFF0000000000000000FFFFFFFF", /* prime      */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFFFF0000000000000000FFFFFFFC", /* A          */
+        "B3312FA7E23EE7E4988E056BE3F82D19181D9C6EFE8141120314088F5013875AC656398D8A2ED19D2A85C8EDD3EC2AEF", /* B          */
+        "FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC7634D81F4372DDF581A0DB248B0A77AECEC196ACCC52973", /* order      */
+        "AA87CA22BE8B05378EB1C71EF320AD746E1D3B628BA79B9859F741E082542A385502F25DBF55296C3A545E3872760AB7", /* Gx         */
+        "3617DE4A96262C6F5D9E98BF9292DC29F8F41DBD289A147CE9DA3113B5F0B8C00A60B1CE1D7E819D7A431D7C90EA0E5F", /* Gy         */
+        ecc_oid_secp384r1, ecc_oid_secp384r1_sz,                                                            /* oid/oidSz  */
+		102,//ECC_SECP384R1_OID,                                                                                  /* oid sum    */
+        1,                                                                                                  /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC384 */
+#ifdef ECC512
+#endif /* ECC512 */
+#ifdef ECC521
+    #ifndef NO_ECC_SECP
+    {
+        66,                                                                                                                                    /* size/bytes */
+        ECC_SECP521R1,                                                                                                                         /* ID         */
+        "SECP521R1",                                                                                                                           /* curve name */
+        "1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFF", /* prime      */
+        "1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFC", /* A          */
+        "51953EB9618E1C9A1F929A21A0B68540EEA2DA725B99B315F3B8B489918EF109E156193951EC7E937B1652C0BD3BB1BF073573DF883D2C34F1EF451FD46B503F00",  /* B          */
+        "1FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409", /* order      */
+        "C6858E06B70404E9CD9E3ECB662395B4429C648139053FB521F828AF606B4D3DBAA14B5E77EFE75928FE1DC127A2FFA8DE3348B3C1856A429BF97E7E31C2E5BD66",  /* Gx         */
+        "11839296A789A3BC0045C8A5FB42C7D1BD998F54449579B446817AFBD17273E662C97EE72995EF42640C550B9013FAD0761353C7086A272C24088BE94769FD16650", /* Gy         */
+        ecc_oid_secp521r1, ecc_oid_secp521r1_sz,                                                                                               /* oid/oidSz  */
+		211,//ECC_SECP521R1_OID, //                                                                                                                    /* oid sum    */
+        1,                                                                                                                                     /* cofactor   */
+    },
+    #endif /* !NO_ECC_SECP */
+#endif /* ECC521 */
+    {
+        0,
+        ECC_CURVE_INVALID,
+            NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL,
+        0, 0, 0
+    }
+};
+#define ECC_SET_COUNT   (sizeof(ecc_sets)/sizeof(ecc_set_type))
+const size_t ecc_sets_count = ECC_SET_COUNT - 1;
+
+
+/* Forward declarations */
+#ifdef HAVE_ECC_CHECK_PUBKEY_ORDER
+static int ecc_check_pubkey_order(ecc_key* key, ecc_point* pubkey, mp_int* a,
+    mp_int* prime, mp_int* order);
+#endif
+//static int _ecc_validate_public_key(ecc_key* key, int partial, int priv);
+
+
+
+/* Curve Specs */
+typedef struct ecc_curve_spec {
+    const ecc_set_type* dp;
+
+    mp_int* prime;
+    mp_int* Af;
+    mp_int* order;
+    mp_int* Gx;
+    mp_int* Gy;
+
+#ifdef WOLFSSL_SP_MATH_ALL
+    unsigned char* spec_ints;
+#else
+    mp_int* spec_ints;
+#endif
+    unsigned int spec_count;
+    unsigned int spec_use;
+
+
+    byte load_mask;
+} ecc_curve_spec;
+
+    #define ECC_CURVE_FIELD_NONE    0x00
+    #define ECC_CURVE_FIELD_PRIME   0x01
+    #define ECC_CURVE_FIELD_AF      0x02
+    #define ECC_CURVE_FIELD_ORDER   0x08
+    #define ECC_CURVE_FIELD_GX      0x10
+    #define ECC_CURVE_FIELD_GY      0x20
+    #define ECC_CURVE_FIELD_ALL     0x3B
+    #define ECC_CURVE_FIELD_COUNT   5
+
+#ifdef WOLFSSL_SP_MATH_ALL
+    #define DECLARE_CURVE_SPECS(intcount)                               \
+        unsigned char spec_ints[MP_INT_SIZEOF(MP_BITS_CNT(              \
+            MAX_ECC_BITS_USE)) * (intcount)];                           \
+        ecc_curve_spec curve_lcl;                                       \
+        ecc_curve_spec* curve = &curve_lcl;                             \
+        XMEMSET(curve, 0, sizeof(ecc_curve_spec));                      \
+        curve->spec_ints = spec_ints;                                   \
+        curve->spec_count = (intcount)
+#else
+    #define DECLARE_CURVE_SPECS(intcount)                               \
+        mp_int spec_ints[(intcount)];                                   \
+        ecc_curve_spec curve_lcl;                                       \
+        ecc_curve_spec* curve = &curve_lcl;                             \
+        XMEMSET(curve, 0, sizeof(ecc_curve_spec));                      \
+        curve->spec_ints = spec_ints;                                   \
+        curve->spec_count = (intcount)
+#endif
+//    #define ALLOC_CURVE_SPECS(intcount, err) WC_DO_NOTHING
+//    #define FREE_CURVE_SPECS() WC_DO_NOTHING
+
+
+static void wc_ecc_curve_cache_free_spec_item(ecc_curve_spec* curve, mp_int* item,
+    byte mask)
+{
+    if (item) {
+    #ifdef HAVE_WOLF_BIGINT
+        wc_bigint_free(&item->raw);
+    #endif
+        mp_clear(item);
+    }
+    curve->load_mask &= ~mask;
+}
+static void wc_ecc_curve_cache_free_spec(ecc_curve_spec* curve)
+{
+    if (curve == NULL) {
+        return;
+    }
+
+    if (curve->load_mask & ECC_CURVE_FIELD_PRIME)
+        wc_ecc_curve_cache_free_spec_item(curve, curve->prime, ECC_CURVE_FIELD_PRIME);
+    if (curve->load_mask & ECC_CURVE_FIELD_AF)
+        wc_ecc_curve_cache_free_spec_item(curve, curve->Af, ECC_CURVE_FIELD_AF);
+    if (curve->load_mask & ECC_CURVE_FIELD_ORDER)
+        wc_ecc_curve_cache_free_spec_item(curve, curve->order, ECC_CURVE_FIELD_ORDER);
+    if (curve->load_mask & ECC_CURVE_FIELD_GX)
+        wc_ecc_curve_cache_free_spec_item(curve, curve->Gx, ECC_CURVE_FIELD_GX);
+    if (curve->load_mask & ECC_CURVE_FIELD_GY)
+        wc_ecc_curve_cache_free_spec_item(curve, curve->Gy, ECC_CURVE_FIELD_GY);
+
+    curve->load_mask = 0;
+}
+
+static void wc_ecc_curve_free(ecc_curve_spec* curve)
+{
+    if (curve) {
+        wc_ecc_curve_cache_free_spec(curve);
+    }
+}
+
+static int wc_ecc_curve_cache_load_item(ecc_curve_spec* curve, const char* src,
+    mp_int** dst, byte mask)
+{
+    int err;
+
+    /* get mp_int from temp */
+    if (curve->spec_use >= curve->spec_count) {
+//        WOLFSSL_MSG("Invalid DECLARE_CURVE_SPECS count");
+        return -170;//ECC_BAD_ARG_E;
+    }
+#ifdef WOLFSSL_SP_MATH_ALL
+    *dst = (mp_int*)(curve->spec_ints + MP_INT_SIZEOF(MP_BITS_CNT(
+        MAX_ECC_BITS_USE)) * curve->spec_use++);
+#else
+    *dst = &curve->spec_ints[curve->spec_use++];
+#endif
+
+#ifdef WOLFSSL_SP_MATH_ALL
+    err = mp_init_size(*dst, MP_BITS_CNT(MAX_ECC_BITS_USE));
+#else
+    err = mp_init(*dst);
+#endif
+    if (err == MP_OKAY) {
+        curve->load_mask |= mask;
+
+        err = mp_read_radix(*dst, src, MP_RADIX_HEX);
+
+    #ifdef HAVE_WOLF_BIGINT
+        if (err == MP_OKAY)
+            err = wc_mp_to_bigint(*dst, &(*dst)->raw);
+    #endif
+    }
+    return err;
+}
+
+static int wc_ecc_curve_load(const ecc_set_type* dp, ecc_curve_spec** pCurve,
+    byte load_mask)
+{
+    int ret = 0;
+    ecc_curve_spec* curve;
+    byte load_items = 0; /* mask of items to load */
+
+    if (dp == NULL || pCurve == NULL)
+        return -173;//BAD_FUNC_ARG;
+
+    curve = *pCurve;
+
+
+    /* make sure the curve is initialized */
+    if (curve->dp != dp) {
+        curve->load_mask = 0;
+    }
+    curve->dp = dp; /* set dp info */
+
+    /* determine items to load */
+    load_items = (byte)(((byte)~(unsigned int)curve->load_mask) & load_mask);
+    curve->load_mask |= load_items;
+
+    /* load items */
+    if (load_items & ECC_CURVE_FIELD_PRIME)
+        ret += wc_ecc_curve_cache_load_item(curve, dp->prime, &curve->prime,
+            ECC_CURVE_FIELD_PRIME);
+    if (load_items & ECC_CURVE_FIELD_AF)
+        ret += wc_ecc_curve_cache_load_item(curve, dp->Af, &curve->Af,
+            ECC_CURVE_FIELD_AF);
+    if (load_items & ECC_CURVE_FIELD_ORDER)
+        ret += wc_ecc_curve_cache_load_item(curve, dp->order, &curve->order,
+            ECC_CURVE_FIELD_ORDER);
+    if (load_items & ECC_CURVE_FIELD_GX)
+        ret += wc_ecc_curve_cache_load_item(curve, dp->Gx, &curve->Gx,
+            ECC_CURVE_FIELD_GX);
+    if (load_items & ECC_CURVE_FIELD_GY)
+        ret += wc_ecc_curve_cache_load_item(curve, dp->Gy, &curve->Gy,
+            ECC_CURVE_FIELD_GY);
+
+    /* check for error */
+    if (ret != 0) {
+        wc_ecc_curve_free(curve);
+        ret = -111;//MP_READ_E;
+    }
+
+
+    return ret;
+}
+
+
+/* Retrieve the curve name for the ECC curve id.
+ *
+ * curve_id  The id of the curve.
+ * returns the name stored from the curve if available, otherwise NULL.
+ */
+const char* wc_ecc_get_name(int curve_id)
+{
+    int curve_idx = wc_ecc_get_curve_idx(curve_id);
+    if (curve_idx == ECC_CURVE_INVALID)
+        return NULL;
+    return ecc_sets[curve_idx].name;
+}
+
+int wc_ecc_set_curve(ecc_key* key, int keysize, int curve_id)
+{
+    if (key == NULL || (keysize <= 0 && curve_id < 0)) {
+        return -173;//BAD_FUNC_ARG;
+    }
+
+    if (keysize > ECC_MAXSIZE) {
+        return -170;//ECC_BAD_ARG_E;
+    }
+
+    /* handle custom case */
+    if (key->idx != ECC_CUSTOM_IDX) {
+        int x;
+
+        /* default values */
+        key->idx = 0;
+        key->dp = NULL;
+
+        /* find ecc_set based on curve_id or key size */
+        for (x = 0; ecc_sets[x].size != 0; x++) {
+            if (curve_id > ECC_CURVE_DEF) {
+                if (curve_id == ecc_sets[x].id)
+                  break;
+            }
+            else if (keysize <= ecc_sets[x].size) {
+                break;
+            }
+        }
+        if (ecc_sets[x].size == 0) {
+            printf("ECC Curve not found\n");
+            return -172;//ECC_CURVE_OID_E;
+        }
+
+        key->idx = x;
+        key->dp  = &ecc_sets[x];
+    }
+
+    return 0;
+}
+
+
+
+
+
+/**
+   Perform a point multiplication
+   k    The scalar to multiply by
+   G    The base point
+   R    [out] Destination for kG
+   a    ECC curve parameter a
+   modulus  The modulus of the field the ECC curve is in
+   map      Boolean whether to map back to affine or not
+                (1==map, 0 == leave in projective)
+   return MP_OKAY on success
+*/
+int wc_ecc_mulmod_ex(const mp_int* k, ecc_point *G, ecc_point *R, mp_int* a,
+                     mp_int* modulus, int map, void* heap)
+{
+   if (k == NULL || G == NULL || R == NULL || modulus == NULL) {
+       return -170;//ECC_BAD_ARG_E;
+   }
+
+   (void)a;
+
+   /* For supported curves the order is the same length in bits as the modulus.
+    * Can't have more than order bits for the scalar.
+    */
+   if (mp_count_bits(k) > mp_count_bits(modulus)) {
+       return -217;//ECC_OUT_OF_RANGE_E;
+   }
+   if (mp_count_bits(G->x) > mp_count_bits(modulus) ||
+       mp_count_bits(G->y) > mp_count_bits(modulus) ||
+       mp_count_bits(G->z) > mp_count_bits(modulus)) {
+       return -214;//IS_POINT_E;
+   }
+
+#ifdef WOLFSSL_HAVE_SP_ECC
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+   if ((mp_count_bits(modulus) == 256) && (!mp_is_bit_set(modulus, 224))) {
+       return sp_ecc_mulmod_sm2_256(k, G, R, map, heap);
+   }
+#endif
+#ifndef WOLFSSL_SP_NO_256
+   if (mp_count_bits(modulus) == 256) {
+       return sp_ecc_mulmod_256(k, G, R, map, heap);
+   }
+#endif
+#ifdef WOLFSSL_SP_384
+   if (mp_count_bits(modulus) == 384) {
+       return sp_ecc_mulmod_384(k, G, R, map, heap);
+   }
+#endif
+#ifdef WOLFSSL_SP_521
+   if (mp_count_bits(modulus) == 521) {
+       return sp_ecc_mulmod_521(k, G, R, map, heap);
+   }
+#endif
+#else
+   (void)map;
+   (void)map;
+   (void)heap;
+#endif
+   return -170;//ECC_BAD_ARG_E;
+}
+
+
+
+/**
+   Perform a point multiplication
+   k    The scalar to multiply by
+   G    The base point
+   R    [out] Destination for kG
+   a    ECC curve parameter a
+   modulus  The modulus of the field the ECC curve is in
+   map      Boolean whether to map back to affine or not
+                (1==map, 0 == leave in projective)
+   return MP_OKAY on success
+*/
+//int wc_ecc_mulmod_ex2(const mp_int* k, ecc_point* G, ecc_point* R, mp_int* a,
+//                      mp_int* modulus, mp_int* order, WC_RNG* rng, int map,
+//                      void* heap)
+//{
+//   if (k == NULL || G == NULL || R == NULL || modulus == NULL) {
+//       return ECC_BAD_ARG_E;
+//   }
+//   if (mp_count_bits(G->x) > mp_count_bits(modulus) ||
+//       mp_count_bits(G->y) > mp_count_bits(modulus) ||
+//       mp_count_bits(G->z) > mp_count_bits(modulus)) {
+//       return IS_POINT_E;
+//   }
+//
+//   (void)a;
+//   (void)order;
+//   (void)rng;
+//
+//#ifdef WOLFSSL_HAVE_SP_ECC
+//#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+//   if ((mp_count_bits(modulus) == 256) && (!mp_is_bit_set(modulus, 224))) {
+//       return sp_ecc_mulmod_sm2_256(k, G, R, map, heap);
+//   }
+//#endif
+//#ifndef WOLFSSL_SP_NO_256
+//   if (mp_count_bits(modulus) == 256) {
+//       return sp_ecc_mulmod_256(k, G, R, map, heap);
+//   }
+//#endif
+//#ifdef WOLFSSL_SP_384
+//   if (mp_count_bits(modulus) == 384) {
+//       return sp_ecc_mulmod_384(k, G, R, map, heap);
+//   }
+//#endif
+//#ifdef WOLFSSL_SP_521
+//   if (mp_count_bits(modulus) == 521) {
+//       return sp_ecc_mulmod_521(k, G, R, map, heap);
+//   }
+//#endif
+//#else
+//   (void)map;
+//   (void)heap;
+//#endif
+//   return ECC_BAD_ARG_E;
+//}
+
+
+
+
+/** ECC Fixed Point mulmod global
+    k        The multiplicand
+    G        Base point to multiply
+    R        [out] Destination of product
+    a        ECC curve parameter a
+    modulus  The modulus for the curve
+    map      [boolean] If non-zero maps the point back to affine coordinates,
+             otherwise it's left in jacobian-montgomery form
+    return MP_OKAY if successful
+*/
+int wc_ecc_mulmod(const mp_int* k, ecc_point *G, ecc_point *R, mp_int* a,
+                  mp_int* modulus, int map)
+{
+    return wc_ecc_mulmod_ex(k, G, R, a, modulus, map, NULL);
+}
+
+
+/**
+ * Allocate a new ECC point (if one not provided)
+ * use a heap hint when creating new ecc_point
+ * return an allocated point on success or NULL on failure
+*/
+static int wc_ecc_new_point_ex(ecc_point** point, void* heap)
+{
+   int err = MP_OKAY;
+   ecc_point* p;
+
+   if (point == NULL) {
+       return -173;//BAD_FUNC_ARG;
+   }
+
+   p = *point;
+#ifndef WOLFSSL_NO_MALLOC
+   if (p == NULL) {
+//      p = (ecc_point*)XMALLOC(sizeof(ecc_point), heap, DYNAMIC_TYPE_ECC);
+	   p = malloc(sizeof(ecc_point));
+   }
+#endif
+   if (p == NULL) {
+      return -125;//MEMORY_E;
+   }
+   XMEMSET(p, 0, sizeof(ecc_point));
+
+   err = mp_init_multi(p->x, p->y, p->z, NULL, NULL, NULL);
+   if (err != MP_OKAY) {
+//      WOLFSSL_MSG("mp_init_multi failed.");
+   #ifndef WOLFSSL_NO_MALLOC
+//      XFREE(p, heap, DYNAMIC_TYPE_ECC);
+	   free(p);
+   #endif
+      return err;
+   }
+
+   *point = p;
+   (void)heap;
+   return err;
+} /* wc_ecc_new_point_ex */
+
+ecc_point* wc_ecc_new_point_h(void* heap)
+{
+    ecc_point* p = NULL;
+    (void)wc_ecc_new_point_ex(&p, heap);
+    return p;
+}
+
+ecc_point* wc_ecc_new_point(void)
+{
+   ecc_point* p = NULL;
+   (void)wc_ecc_new_point_ex(&p, NULL);
+   return p;
+}
+
+/** Free an ECC point from memory
+  p   The point to free
+*/
+static void wc_ecc_del_point_ex(ecc_point* p, void* heap)
+{
+   if (p != NULL) {
+      mp_clear(p->x);
+      mp_clear(p->y);
+      mp_clear(p->z);
+//    #ifndef WOLFSSL_NO_MALLOC
+//       XFREE(p, heap, DYNAMIC_TYPE_ECC);
+//    #endif
+   }
+   (void)heap;
+}
+void wc_ecc_del_point_h(ecc_point* p, void* heap)
+{
+   wc_ecc_del_point_ex(p, heap);
+}
+void wc_ecc_del_point(ecc_point* p)
+{
+    wc_ecc_del_point_ex(p, NULL);
+}
+
+void wc_ecc_forcezero_point(ecc_point* p)
+{
+    if (p != NULL) {
+        mp_forcezero(p->x);
+        mp_forcezero(p->y);
+        mp_forcezero(p->z);
+    }
+}
+
+
+/** Copy the value of a point to an other one
+  p    The point to copy
+  r    The created point
+*/
+int wc_ecc_copy_point(const ecc_point* p, ecc_point *r)
+{
+    int ret;
+
+    /* prevents null arguments */
+    if (p == NULL || r == NULL)
+        return -170;//ECC_BAD_ARG_E;
+
+    ret = mp_copy(p->x, r->x);
+    if (ret != MP_OKAY)
+        return ret;
+    ret = mp_copy(p->y, r->y);
+    if (ret != MP_OKAY)
+        return ret;
+    ret = mp_copy(p->z, r->z);
+    if (ret != MP_OKAY)
+        return ret;
+
+    return MP_OKAY;
+}
+
+/** Compare the value of a point with an other one
+ a    The point to compare
+ b    The other point to compare
+
+ return MP_EQ if equal, MP_LT/MP_GT if not, < 0 in case of error
+ */
+int wc_ecc_cmp_point(ecc_point* a, ecc_point *b)
+{
+    int ret;
+
+    /* prevents null arguments */
+    if (a == NULL || b == NULL)
+        return BAD_FUNC_ARG;
+
+    ret = mp_cmp(a->x, b->x);
+    if (ret != MP_EQ)
+        return ret;
+    ret = mp_cmp(a->y, b->y);
+    if (ret != MP_EQ)
+        return ret;
+    ret = mp_cmp(a->z, b->z);
+    if (ret != MP_EQ)
+        return ret;
+
+    return MP_EQ;
+}
+
+
+/** Returns whether an ECC idx is valid or not
+  n      The idx number to check
+  return 1 if valid, 0 if not
+*/
+int wc_ecc_is_valid_idx(int n)
+{
+   int x;
+
+   if (n >= (int)ECC_SET_COUNT)
+       return 0;
+
+   for (x = 0; ecc_sets[x].size != 0; x++)
+       ;
+   /* -1 is a valid index --- indicating that the domain params
+      were supplied by the user */
+   if ((n >= ECC_CUSTOM_IDX) && (n < x)) {
+      return 1;
+   }
+
+   return 0;
+}
+
+int wc_ecc_get_curve_idx(int curve_id)
+{
+    int curve_idx;
+    for (curve_idx = 0; ecc_sets[curve_idx].size != 0; curve_idx++) {
+        if (curve_id == ecc_sets[curve_idx].id)
+            break;
+    }
+    if (ecc_sets[curve_idx].size == 0) {
+        return ECC_CURVE_INVALID;
+    }
+    return curve_idx;
+}
+
+int wc_ecc_get_curve_id(int curve_idx)
+{
+    if (wc_ecc_is_valid_idx(curve_idx)) {
+        return ecc_sets[curve_idx].id;
+    }
+    return ECC_CURVE_INVALID;
+}
+
+/* Returns the curve size that corresponds to a given ecc_curve_id identifier
+ *
+ * id      curve id, from ecc_curve_id enum in ecc.h
+ * return  curve size, from ecc_sets[] on success, negative on error
+ */
+int wc_ecc_get_curve_size_from_id(int curve_id)
+{
+    int curve_idx = wc_ecc_get_curve_idx(curve_id);
+    if (curve_idx == ECC_CURVE_INVALID)
+        return ECC_BAD_ARG_E;
+    return ecc_sets[curve_idx].size;
+}
+
+/* Returns the curve index that corresponds to a given curve name in
+ * ecc_sets[] of ecc.c
+ *
+ * name    curve name, from ecc_sets[].name in ecc.c
+ * return  curve index in ecc_sets[] on success, negative on error
+ */
+//int wc_ecc_get_curve_idx_from_name(const char* curveName)
+//{
+//    int curve_idx;
+//
+//    if (curveName == NULL)
+//        return BAD_FUNC_ARG;
+//
+//    for (curve_idx = 0; ecc_sets[curve_idx].size != 0; curve_idx++) {
+//        if (
+//            ecc_sets[curve_idx].name &&
+//                XSTRCASECMP(ecc_sets[curve_idx].name, curveName) == 0) {
+//            break;
+//        }
+//    }
+//    if (ecc_sets[curve_idx].size == 0) {
+////        WOLFSSL_MSG("ecc_set curve name not found");
+//        return ECC_CURVE_INVALID;
+//    }
+//    return curve_idx;
+//}
+
+/* Returns the curve size that corresponds to a given curve name,
+ * as listed in ecc_sets[] of ecc.c.
+ *
+ * name    curve name, from ecc_sets[].name in ecc.c
+ * return  curve size, from ecc_sets[] on success, negative on error
+ */
+//int wc_ecc_get_curve_size_from_name(const char* curveName)
+//{
+//    int curve_idx;
+//
+//    if (curveName == NULL)
+//        return BAD_FUNC_ARG;
+//
+//    curve_idx = wc_ecc_get_curve_idx_from_name(curveName);
+//    if (curve_idx < 0)
+//        return curve_idx;
+//
+//    return ecc_sets[curve_idx].size;
+//}
+
+/* Returns the curve id that corresponds to a given curve name,
+ * as listed in ecc_sets[] of ecc.c.
+ *
+ * name   curve name, from ecc_sets[].name in ecc.c
+ * return curve id, from ecc_sets[] on success, negative on error
+ */
+//int wc_ecc_get_curve_id_from_name(const char* curveName)
+//{
+//    int curve_idx;
+//
+//    if (curveName == NULL)
+//        return BAD_FUNC_ARG;
+//
+//    curve_idx = wc_ecc_get_curve_idx_from_name(curveName);
+//    if (curve_idx < 0)
+//        return curve_idx;
+//
+//    return ecc_sets[curve_idx].id;
+//}
+
+/* Compares a curve parameter (hex, from ecc_sets[]) to given input
+ * parameter for equality.
+ * encType is WC_TYPE_UNSIGNED_BIN or WC_TYPE_HEX_STR
+ * Returns MP_EQ on success, negative on error */
+//static int wc_ecc_cmp_param(const char* curveParam,
+//                            const byte* param, unsigned int paramSz, int encType)
+//{
+//    int err = MP_OKAY;
+//#ifdef WOLFSSL_SMALL_STACK
+//    mp_int* a = NULL;
+//    mp_int* b = NULL;
+//#else
+//    mp_int  a[1], b[1];
+//#endif
+//
+//    if (param == NULL || curveParam == NULL)
+//        return BAD_FUNC_ARG;
+//
+//    if (encType == WC_TYPE_HEX_STR)
+//        return XSTRNCMP(curveParam, (char*) param, paramSz);
+//
+//#ifdef WOLFSSL_SMALL_STACK
+//    a = (mp_int*)XMALLOC(sizeof(mp_int), NULL, DYNAMIC_TYPE_ECC);
+//    if (a == NULL)
+//        return MEMORY_E;
+//    b = (mp_int*)XMALLOC(sizeof(mp_int), NULL, DYNAMIC_TYPE_ECC);
+//    if (b == NULL) {
+//        XFREE(a, NULL, DYNAMIC_TYPE_ECC);
+//        return MEMORY_E;
+//    }
+//#endif
+//
+//    if ((err = mp_init_multi(a, b, NULL, NULL, NULL, NULL)) != MP_OKAY) {
+//    #ifdef WOLFSSL_SMALL_STACK
+//        XFREE(a, NULL, DYNAMIC_TYPE_ECC);
+//        XFREE(b, NULL, DYNAMIC_TYPE_ECC);
+//    #endif
+//        return err;
+//    }
+//
+//    if (err == MP_OKAY) {
+//        err = mp_read_unsigned_bin(a, param, paramSz);
+//    }
+//    if (err == MP_OKAY)
+//        err = mp_read_radix(b, curveParam, MP_RADIX_HEX);
+//
+//    if (err == MP_OKAY) {
+//        if (mp_cmp(a, b) != MP_EQ) {
+//            err = -1;
+//        } else {
+//            err = MP_EQ;
+//        }
+//    }
+//
+//    mp_clear(a);
+//    mp_clear(b);
+//#ifdef WOLFSSL_SMALL_STACK
+//    XFREE(b, NULL, DYNAMIC_TYPE_ECC);
+//    XFREE(a, NULL, DYNAMIC_TYPE_ECC);
+//#endif
+//
+//    return err;
+//}
+
+/* Returns the curve id in ecc_sets[] that corresponds to a given set of
+ * curve parameters.
+ *
+ * fieldSize  the field size in bits
+ * prime      prime of the finite field
+ * primeSz    size of prime in octets
+ * Af         first coefficient a of the curve
+ * AfSz       size of Af in octets
+ * Bf         second coefficient b of the curve
+ * BfSz       size of Bf in octets
+ * order      curve order
+ * orderSz    size of curve in octets
+ * Gx         affine x coordinate of base point
+ * GxSz       size of Gx in octets
+ * Gy         affine y coordinate of base point
+ * GySz       size of Gy in octets
+ * cofactor   curve cofactor
+ *
+ * return curve id, from ecc_sets[] on success, negative on error
+// */
+//int wc_ecc_get_curve_id_from_params(int fieldSize,
+//        const byte* prime, unsigned int primeSz, const byte* Af, unsigned int AfSz,
+//        const byte* Bf, unsigned int BfSz, const byte* order, unsigned int orderSz,
+//        const byte* Gx, unsigned int GxSz, const byte* Gy, unsigned int GySz, int cofactor)
+//{
+//    int idx;
+//    int curveSz;
+//
+//    if (prime == NULL || Af == NULL || Bf == NULL || order == NULL ||
+//        Gx == NULL || Gy == NULL)
+//        return BAD_FUNC_ARG;
+//
+//    curveSz = (fieldSize + 1) / 8;    /* round up */
+//
+//    for (idx = 0; ecc_sets[idx].size != 0; idx++) {
+//        if (curveSz == ecc_sets[idx].size) {
+//            if ((wc_ecc_cmp_param(ecc_sets[idx].prime, prime,
+//                            primeSz, WC_TYPE_UNSIGNED_BIN) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Af, Af, AfSz,
+//                                  WC_TYPE_UNSIGNED_BIN) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Bf, Bf, BfSz,
+//                                  WC_TYPE_UNSIGNED_BIN) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].order, order,
+//                                  orderSz, WC_TYPE_UNSIGNED_BIN) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Gx, Gx, GxSz,
+//                                  WC_TYPE_UNSIGNED_BIN) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Gy, Gy, GySz,
+//                                  WC_TYPE_UNSIGNED_BIN) == MP_EQ) &&
+//                (cofactor == ecc_sets[idx].cofactor)) {
+//                    break;
+//            }
+//        }
+//    }
+//
+//    if (ecc_sets[idx].size == 0)
+//        return ECC_CURVE_INVALID;
+//
+//    return ecc_sets[idx].id;
+//}
+
+/* Returns the curve id in ecc_sets[] that corresponds
+ * to a given domain parameters pointer.
+ *
+ * dp   domain parameters pointer
+ *
+ * return curve id, from ecc_sets[] on success, negative on error
+// */
+//int wc_ecc_get_curve_id_from_dp_params(const ecc_set_type* dp)
+//{
+//    int idx;
+//
+//    if (dp == NULL
+//         || dp->prime == NULL ||  dp->Af == NULL ||
+//        dp->Bf == NULL || dp->order == NULL || dp->Gx == NULL || dp->Gy == NULL
+//    ) {
+//        return BAD_FUNC_ARG;
+//    }
+//
+//    for (idx = 0; ecc_sets[idx].size != 0; idx++) {
+//        if (dp->size == ecc_sets[idx].size) {
+//            if ((wc_ecc_cmp_param(ecc_sets[idx].prime, (const byte*)dp->prime,
+//                    (unsigned int)XSTRLEN(dp->prime), WC_TYPE_HEX_STR) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Af, (const byte*)dp->Af,
+//                    (unsigned int)XSTRLEN(dp->Af),WC_TYPE_HEX_STR) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Bf, (const byte*)dp->Bf,
+//                    (unsigned int)XSTRLEN(dp->Bf),WC_TYPE_HEX_STR) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].order, (const byte*)dp->order,
+//                    (unsigned int)XSTRLEN(dp->order),WC_TYPE_HEX_STR) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Gx, (const byte*)dp->Gx,
+//                    (unsigned int)XSTRLEN(dp->Gx),WC_TYPE_HEX_STR) == MP_EQ) &&
+//                (wc_ecc_cmp_param(ecc_sets[idx].Gy, (const byte*)dp->Gy,
+//                    (unsigned int)XSTRLEN(dp->Gy),WC_TYPE_HEX_STR) == MP_EQ) &&
+//                (dp->cofactor == ecc_sets[idx].cofactor)) {
+//                    break;
+//            }
+//        }
+//    }
+//
+//    if (ecc_sets[idx].size == 0)
+//        return ECC_CURVE_INVALID;
+//
+//    return ecc_sets[idx].id;
+//}
+
+/* Returns the curve id that corresponds to a given OID,
+ * as listed in ecc_sets[] of ecc.c.
+ *
+ * oid   OID, from ecc_sets[].name in ecc.c
+ * len   OID len, from ecc_sets[].name in ecc.c
+ * return curve id, from ecc_sets[] on success, negative on error
+ */
+int wc_ecc_get_curve_id_from_oid(const byte* oid, unsigned int len)
+{
+    int curve_idx;
+
+    if (oid == NULL)
+        return BAD_FUNC_ARG;
+
+    if (len == 0) {
+        /* SAKKE has zero oidSz and will otherwise match with len==0. */
+//        WOLFSSL_MSG("zero oidSz");
+        return ECC_CURVE_INVALID;
+    }
+
+    for (curve_idx = 0; ecc_sets[curve_idx].size != 0; curve_idx++) {
+        if (
+            ecc_sets[curve_idx].oid &&
+            ecc_sets[curve_idx].oidSz == len &&
+                XMEMCMP(ecc_sets[curve_idx].oid, oid, len) == 0
+        ) {
+            break;
+        }
+    }
+    if (ecc_sets[curve_idx].size == 0) {
+//        WOLFSSL_MSG("ecc_set curve name not found");
+        return ECC_CURVE_INVALID;
+    }
+
+    return ecc_sets[curve_idx].id;
+}
+
+/* Get curve parameters using curve index */
+const ecc_set_type* wc_ecc_get_curve_params(int curve_idx)
+{
+    const ecc_set_type* ecc_set = NULL;
+
+    if (curve_idx >= 0 && curve_idx < (int)ECC_SET_COUNT) {
+        ecc_set = &ecc_sets[curve_idx];
+    }
+    return ecc_set;
+}
+
+
+#ifdef HAVE_ECC_DHE
+/**
+  Create an ECC shared secret between two keys
+  private_key      The private ECC key (heap hint based off of private key)
+  public_key       The public key
+  out              [out] Destination of the shared secret
+                         Conforms to EC-DH from ANSI X9.63
+  outlen           [in/out] The max size and resulting size of the shared secret
+  return           MP_OKAY if successful
+*/
+
+int wc_ecc_shared_secret(ecc_key* private_key, ecc_key* public_key, byte* out,
+                      unsigned int* outlen)
+{
+   int err = 0;
+
+   (void)err;
+
+   if (private_key == NULL || public_key == NULL || out == NULL ||
+                                                            outlen == NULL) {
+       return BAD_FUNC_ARG;
+   }
+
+   /* type valid? */
+   if (private_key->type != ECC_PRIVATEKEY &&
+           private_key->type != ECC_PRIVATEKEY_ONLY) {
+      return ECC_BAD_ARG_E;
+   }
+
+   /* Verify domain params supplied */
+   if (wc_ecc_is_valid_idx(private_key->idx) == 0 || private_key->dp == NULL ||
+       wc_ecc_is_valid_idx(public_key->idx)  == 0 || public_key->dp == NULL) {
+      return ECC_BAD_ARG_E;
+   }
+
+   /* Verify curve id matches */
+   if (private_key->dp->id != public_key->dp->id) {
+      return ECC_BAD_ARG_E;
+   }
+
+   err = wc_ecc_shared_secret_ex(private_key, &public_key->pubkey, out, outlen);
+
+   return err;
+}
+
+
+int wc_ecc_shared_secret_gen_sync(ecc_key* private_key, ecc_point* point,
+                               byte* out, unsigned int* outlen)
+{
+    int err = MP_OKAY;
+    mp_int* k = private_key->k;
+#ifdef HAVE_ECC_CDH
+#ifdef WOLFSSL_SMALL_STACK
+    mp_int *k_lcl = NULL;
+#else
+    mp_int k_lcl[1];
+#endif
+#endif
+#if defined(WOLFSSL_HAVE_SP_ECC) && defined(WC_ECC_NONBLOCK) && \
+    defined(WC_ECC_NONBLOCK_ONLY)
+    ecc_nb_ctx_t nb_ctx;
+    XMEMSET(&nb_ctx, 0, sizeof(nb_ctx));
+#endif /* WOLFSSL_HAVE_SP_ECC && WC_ECC_NONBLOCK && WC_ECC_NONBLOCK_ONLY */
+
+#ifdef HAVE_ECC_CDH
+    /* if cofactor flag has been set */
+    if (private_key->flags & WC_ECC_FLAG_COFACTOR) {
+        mp_digit cofactor = (mp_digit)private_key->dp->cofactor;
+        /* only perform cofactor calc if not equal to 1 */
+        if (cofactor != 1) {
+#ifdef WOLFSSL_SMALL_STACK
+            if ((k_lcl = (mp_int *)XMALLOC(sizeof(*k_lcl), private_key->heap, DYNAMIC_TYPE_ECC_BUFFER)) == NULL)
+                return MEMORY_E;
+#endif
+            k = k_lcl;
+            if (mp_init(k) != MP_OKAY) {
+                err = MEMORY_E;
+                goto errout;
+            }
+            /* multiply cofactor times private key "k" */
+            err = mp_mul_d(private_key->k, cofactor, k);
+            if (err != MP_OKAY)
+                goto errout;
+        }
+    }
+#endif
+
+#ifdef WOLFSSL_HAVE_SP_ECC
+
+#ifndef WOLFSSL_SP_NO_256
+    if (private_key->idx != ECC_CUSTOM_IDX &&
+        ecc_sets[private_key->idx].id == ECC_SECP256R1) {
+    #ifndef WC_ECC_NONBLOCK
+        err = sp_ecc_secret_gen_256(k, point, out, outlen, private_key->heap);
+    #else
+        if (private_key->nb_ctx) {
+            err = sp_ecc_secret_gen_256_nb(&private_key->nb_ctx->sp_ctx, k,
+                                           point, out, outlen,
+                                           private_key->heap);
+        }
+        else {
+        #ifdef WC_ECC_NONBLOCK_ONLY
+            do { /* perform blocking call to non-blocking function */
+                err = sp_ecc_secret_gen_256_nb(&nb_ctx.sp_ctx, k, point, out,
+                                               outlen, private_key->heap);
+            } while (err == FP_WOULDBLOCK);
+        #else
+            err = sp_ecc_secret_gen_256(k, point, out, outlen,
+                                        private_key->heap);
+        #endif /* WC_ECC_NONBLOCK_ONLY */
+        }
+    #endif /* !WC_ECC_NONBLOCK */
+    }
+    else
+#endif /* ! WOLFSSL_SP_NO_256 */
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+    if (private_key->idx != ECC_CUSTOM_IDX &&
+                               ecc_sets[private_key->idx].id == ECC_SM2P256V1) {
+        err = sp_ecc_secret_gen_sm2_256(k, point, out, outlen,
+                                                             private_key->heap);
+    }
+    else
+#endif
+#ifdef WOLFSSL_SP_384
+    if (private_key->idx != ECC_CUSTOM_IDX &&
+        ecc_sets[private_key->idx].id == ECC_SECP384R1) {
+    #ifndef WC_ECC_NONBLOCK
+        err = sp_ecc_secret_gen_384(k, point, out, outlen, private_key->heap);
+    #else
+        if (private_key->nb_ctx) {
+            err = sp_ecc_secret_gen_384_nb(&private_key->nb_ctx->sp_ctx, k,
+                                           point, out, outlen,
+                                           private_key->heap);
+        }
+        else {
+        #ifdef WC_ECC_NONBLOCK_ONLY
+            do { /* perform blocking call to non-blocking function */
+                err = sp_ecc_secret_gen_384_nb(&nb_ctx.sp_ctx, k, point, out,
+                                               outlen, private_key->heap);
+            } while (err == FP_WOULDBLOCK);
+        #else
+            err = sp_ecc_secret_gen_384(k, point, out, outlen,
+                                        private_key->heap);
+        #endif /* WC_ECC_NONBLOCK_ONLY */
+        }
+    #endif /* !WC_ECC_NONBLOCK */
+    }
+    else
+#endif /* WOLFSSL_SP_384 */
+#ifdef WOLFSSL_SP_521
+    if (private_key->idx != ECC_CUSTOM_IDX &&
+                               ecc_sets[private_key->idx].id == ECC_SECP521R1) {
+    #ifndef WC_ECC_NONBLOCK
+        err = sp_ecc_secret_gen_521(k, point, out, outlen, private_key->heap);
+    #else
+        if (private_key->nb_ctx) {
+            err = sp_ecc_secret_gen_521_nb(&private_key->nb_ctx->sp_ctx, k,
+                                           point, out, outlen,
+                                           private_key->heap);
+        }
+        else {
+        #ifdef WC_ECC_NONBLOCK_ONLY
+            do { /* perform blocking call to non-blocking function */
+                err = sp_ecc_secret_gen_521_nb(&nb_ctx.sp_ctx, k, point, out,
+                                               outlen, private_key->heap);
+            } while (err == FP_WOULDBLOCK);
+        #else
+            err = sp_ecc_secret_gen_521(k, point, out, outlen,
+                                        private_key->heap);
+        #endif /* WC_ECC_NONBLOCK_ONLY */
+        }
+    #endif /* !WC_ECC_NONBLOCK */
+    }
+    else
+#endif /* WOLFSSL_SP_521 */
+#else
+    (void)point;
+    (void)out;
+    (void)outlen;
+    (void)k;
+#endif
+    {
+        err = WC_KEY_SIZE_E;
+        goto errout;
+    }
+
+  errout:
+
+#ifdef HAVE_ECC_CDH
+    if (k == k_lcl)
+        mp_clear(k);
+#ifdef WOLFSSL_SMALL_STACK
+    if (k_lcl != NULL)
+        XFREE(k_lcl, private_key->heap, DYNAMIC_TYPE_ECC_BUFFER);
+#endif
+#endif
+
+    return err;
+}
+
+/**
+ Create an ECC shared secret between private key and public point
+ private_key      The private ECC key (heap hint based on private key)
+ point            The point to use (public key)
+ out              [out] Destination of the shared secret
+                        Conforms to EC-DH from ANSI X9.63
+ outlen           [in/out] The max size and resulting size of the shared secret
+ return           MP_OKAY if successful
+*/
+int wc_ecc_shared_secret_ex(ecc_key* private_key, ecc_point* point,
+                            byte* out, unsigned int *outlen)
+{
+    int err;
+
+    if (private_key == NULL || point == NULL || out == NULL ||
+                                                            outlen == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    /* type valid? */
+    if (private_key->type != ECC_PRIVATEKEY &&
+            private_key->type != ECC_PRIVATEKEY_ONLY) {
+        WOLFSSL_MSG("ECC_BAD_ARG_E");
+        return ECC_BAD_ARG_E;
+    }
+
+    /* Verify domain params supplied */
+    if (wc_ecc_is_valid_idx(private_key->idx) == 0 || private_key->dp == NULL) {
+        WOLFSSL_MSG("wc_ecc_is_valid_idx failed");
+        return ECC_BAD_ARG_E;
+    }
+
+    SAVE_VECTOR_REGISTERS(return _svr_ret;);
+
+    switch (private_key->state) {
+        case ECC_STATE_NONE:
+        case ECC_STATE_SHARED_SEC_GEN:
+            private_key->state = ECC_STATE_SHARED_SEC_GEN;
+            {
+                err = wc_ecc_shared_secret_gen_sync(private_key, point,
+                    out, outlen);
+            }
+            if (err < 0) {
+                break;
+            }
+            FALL_THROUGH;
+
+        case ECC_STATE_SHARED_SEC_RES:
+            private_key->state = ECC_STATE_SHARED_SEC_RES;
+            err = 0;
+            break;
+
+        default:
+            err = BAD_STATE_E;
+    } /* switch */
+
+    RESTORE_VECTOR_REGISTERS();
+
+    /* if async pending then return and skip done cleanup below */
+    if (err == WC_PENDING_E) {
+        return err;
+    }
+
+    /* cleanup */
+    private_key->state = ECC_STATE_NONE;
+
+    return err;
+}
+
+#endif /* HAVE_ECC_DHE */
+
+
+/* return 1 if point is at infinity, 0 if not, < 0 on error */
+int wc_ecc_point_is_at_infinity(ecc_point* p)
+{
+    if (p == NULL)
+        return BAD_FUNC_ARG;
+    if (mp_iszero(p->x) && mp_iszero(p->y))
+        return 1;
+
+    return 0;
+}
+
+/* generate random and ensure its greater than 0 and less than order */
+//int wc_ecc_gen_k(WC_RNG* rng, int size, mp_int* k, mp_int* order)
+//{
+//#ifndef WC_NO_RNG
+//    int err;
+//    byte buf[ECC_MAXSIZE_GEN];
+//
+//    if (rng == NULL || size < 0 || size + 8 > ECC_MAXSIZE_GEN || k == NULL ||
+//                                                                order == NULL) {
+//        return BAD_FUNC_ARG;
+//    }
+//
+//    /* generate 8 extra bytes to mitigate bias from the modulo operation below */
+//    /* see section A.1.2 in 'Suite B Implementor's Guide to FIPS 186-3 (ECDSA)' */
+//    size += 8;
+//
+//    /* make up random string */
+//    err = wc_RNG_GenerateBlock(rng, buf, (unsigned int)size);
+//#ifdef WOLFSSL_CHECK_MEM_ZERO
+//    wc_MemZero_Add("wc_ecc_gen_k buf", buf, size);
+//#endif
+//
+//    /* load random buffer data into k */
+//    if (err == 0)
+//        err = mp_read_unsigned_bin(k, buf, (unsigned int)size);
+//
+//    /* the key should be smaller than the order of base point */
+//    if (err == MP_OKAY) {
+//        if (mp_cmp(k, order) != MP_LT) {
+//            err = mp_mod(k, order, k);
+//        }
+//    }
+//
+//    /* quick sanity check to make sure we're not dealing with a 0 key */
+//    if (err == MP_OKAY) {
+//        if (mp_iszero(k) == MP_YES)
+//          err = MP_ZERO_E;
+//    }
+//
+//    ForceZero(buf, ECC_MAXSIZE_GEN);
+//#ifdef WOLFSSL_CHECK_MEM_ZERO
+//    wc_MemZero_Check(buf, ECC_MAXSIZE_GEN);
+//#endif
+//
+//    return err;
+//
+//#else
+//    (void)rng;
+//    (void)size;
+//    (void)k;
+//    (void)order;
+//    return NOT_COMPILED_IN;
+//#endif /* !WC_NO_RNG */
+//}
+
+static WC_INLINE void wc_ecc_reset(ecc_key* key)
+{
+    /* make sure required key variables are reset */
+    key->state = ECC_STATE_NONE;
+}
+
+/* create the public ECC key from a private key
+ *
+ * key     an initialized private key to generate public part from
+ * curve   [in]curve for key, cannot be NULL
+ * pubOut  [out]ecc_point holding the public key, if NULL then public key part
+ *         is cached in key instead.
+ *
+ * Note this function is local to the file because of the argument type
+ *      ecc_curve_spec. Having this argument allows for not having to load the
+ *      curve type multiple times when generating a key with wc_ecc_make_key().
+ * For async the results are placed directly into pubOut, so this function
+ *      does not need to be called again
+ *
+ * returns MP_OKAY on success
+ */
+//static int ecc_make_pub_ex(ecc_key* key, ecc_curve_spec* curve,
+//        ecc_point* pubOut, WC_RNG* rng)
+//{
+//    int err = MP_OKAY;
+//#ifdef HAVE_ECC_MAKE_PUB
+//    ecc_point* pub;
+//#endif /* HAVE_ECC_MAKE_PUB */
+//
+//    (void)rng;
+//
+//    if (key == NULL) {
+//        return BAD_FUNC_ARG;
+//    }
+//
+//    SAVE_VECTOR_REGISTERS(return _svr_ret;);
+//
+//#ifdef HAVE_ECC_MAKE_PUB
+//    /* if ecc_point passed in then use it as output for public key point */
+//    if (pubOut != NULL) {
+//        pub = pubOut;
+//    }
+//    else {
+//        /* caching public key making it a ECC_PRIVATEKEY instead of
+//           ECC_PRIVATEKEY_ONLY */
+//        pub = &key->pubkey;
+//        key->type = ECC_PRIVATEKEY_ONLY;
+//    }
+//
+//    if ((err == MP_OKAY) && (mp_iszero(key->k) || mp_isneg(key->k) ||
+//                                      (mp_cmp(key->k, curve->order) != MP_LT)))
+//    {
+//        err = ECC_PRIV_KEY_E;
+//    }
+//
+//    if (err == MP_OKAY) {
+//        err = mp_init_multi(pub->x, pub->y, pub->z, NULL, NULL, NULL);
+//    }
+//
+//    { /* BEGIN: Software Crypto */
+//#ifdef WOLFSSL_HAVE_SP_ECC
+//    /* Single-Precision Math (optimized for specific curves) */
+//    if (err != MP_OKAY) {
+//    }
+//    else
+//#ifndef WOLFSSL_SP_NO_256
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP256R1) {
+//        err = sp_ecc_mulmod_base_256(key->k, pub, 1, key->heap);
+//    }
+//    else
+//#endif /* WOLFSSL_SP_NO_256 */
+//#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SM2P256V1) {
+//        err = sp_ecc_mulmod_base_sm2_256(key->k, pub, 1, key->heap);
+//    }
+//    else
+//#endif
+//#ifdef WOLFSSL_SP_384
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP384R1) {
+//        err = sp_ecc_mulmod_base_384(key->k, pub, 1, key->heap);
+//    }
+//    else
+//#endif
+//#ifdef WOLFSSL_SP_521
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP521R1) {
+//        err = sp_ecc_mulmod_base_521(key->k, pub, 1, key->heap);
+//    }
+//    else
+//#endif
+//#endif /* WOLFSSL_HAVE_SP_ECC */
+//
+//        err = WC_KEY_SIZE_E;
+//    } /* END: Software Crypto */
+//
+//    if (err != MP_OKAY
+//    ) {
+//        /* clean up if failed */
+//        mp_clear(pub->x);
+//        mp_clear(pub->y);
+//        mp_clear(pub->z);
+//    }
+//
+//#else
+//    /* Using hardware crypto, that does not support ecc_make_pub_ex */
+//    (void)curve;
+//    err = NOT_COMPILED_IN;
+//#endif /* HAVE_ECC_MAKE_PUB */
+//
+//    /* change key state if public part is cached */
+//    if (key->type == ECC_PRIVATEKEY_ONLY && pubOut == NULL) {
+//        key->type = ECC_PRIVATEKEY;
+//    }
+//
+//    RESTORE_VECTOR_REGISTERS();
+//
+//    return err;
+//}
+
+
+/* create the public ECC key from a private key
+ *
+ * key     an initialized private key to generate public part from
+ * pubOut  [out]ecc_point holding the public key, if NULL then public key part
+ *         is cached in key instead.
+ *
+ *
+ * returns MP_OKAY on success
+ */
+//int wc_ecc_make_pub(ecc_key* key, ecc_point* pubOut)
+//{
+//    WOLFSSL_ENTER("wc_ecc_make_pub");
+//
+//    return wc_ecc_make_pub_ex(key, pubOut, NULL);
+//}
+
+/* create the public ECC key from a private key - mask timing use random z
+ *
+ * key     an initialized private key to generate public part from
+ * pubOut  [out]ecc_point holding the public key, if NULL then public key part
+ *         is cached in key instead.
+ *
+ *
+ * returns MP_OKAY on success
+// */
+//int wc_ecc_make_pub_ex(ecc_key* key, ecc_point* pubOut, WC_RNG* rng)
+//{
+//    int err = MP_OKAY;
+//    DECLARE_CURVE_SPECS(ECC_CURVE_FIELD_COUNT);
+//
+//    WOLFSSL_ENTER("wc_ecc_make_pub_ex");
+//
+//    if (key == NULL) {
+//        return BAD_FUNC_ARG;
+//    }
+//
+//    /* load curve info */
+//    ALLOC_CURVE_SPECS(ECC_CURVE_FIELD_COUNT, err);
+//    if (err == MP_OKAY) {
+//        err = wc_ecc_curve_load(key->dp, &curve, ECC_CURVE_FIELD_ALL);
+//    }
+//    if (err == MP_OKAY) {
+//        err = ecc_make_pub_ex(key, curve, pubOut, rng);
+//    }
+//
+//    wc_ecc_curve_free(curve);
+//    FREE_CURVE_SPECS();
+//
+//    return err;
+//}
+
+//
+//static int _ecc_make_key_ex(WC_RNG* rng, int keysize, ecc_key* key,
+//        int curve_id, int flags)
+//{
+//    int err = 0;
+//#if defined(WOLFSSL_HAVE_SP_ECC) && defined(WC_ECC_NONBLOCK) && \
+//    defined(WC_ECC_NONBLOCK_ONLY)
+//    ecc_nb_ctx_t nb_ctx;
+//    XMEMSET(&nb_ctx, 0, sizeof(nb_ctx));
+//#endif /* WOLFSSL_HAVE_SP_ECC && WC_ECC_NONBLOCK && WC_ECC_NONBLOCK_ONLY */
+//
+//    if (key == NULL || rng == NULL) {
+//        return BAD_FUNC_ARG;
+//    }
+//
+//    /* make sure required variables are reset */
+//    wc_ecc_reset(key);
+//
+//    err = wc_ecc_set_curve(key, keysize, curve_id);
+//    if (err != 0) {
+//        return err;
+//    }
+//
+//    key->flags = (byte)flags;
+//
+//#ifdef WOLFSSL_HAVE_SP_ECC
+//
+//#ifndef WOLFSSL_SP_NO_256
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP256R1) {
+//    #ifndef WC_ECC_NONBLOCK
+//        err = sp_ecc_make_key_256(rng, key->k, &key->pubkey, key->heap);
+//    #else
+//        if (key->nb_ctx) {
+//            err = sp_ecc_make_key_256_nb(&key->nb_ctx->sp_ctx, rng, key->k,
+//                                         &key->pubkey, key->heap);
+//        }
+//        else {
+//        #ifdef WC_ECC_NONBLOCK_ONLY
+//            do { /* perform blocking call to non-blocking function */
+//                err = sp_ecc_make_key_256_nb(&nb_ctx.sp_ctx, rng, key->k,
+//                                             &key->pubkey, key->heap);
+//            } while (err == FP_WOULDBLOCK);
+//        #else
+//            err = sp_ecc_make_key_256(rng, key->k, &key->pubkey, key->heap);
+//        #endif /* WC_ECC_NONBLOCK_ONLY */
+//        }
+//    #endif /* !WC_ECC_NONBLOCK */
+//
+//        if (err == MP_OKAY) {
+//            key->type = ECC_PRIVATEKEY;
+//        }
+//    }
+//    else
+//#endif /* !WOLFSSL_SP_NO_256 */
+//#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SM2P256V1) {
+//        err = sp_ecc_make_key_sm2_256(rng, key->k, &key->pubkey, key->heap);
+//        if (err == MP_OKAY) {
+//            key->type = ECC_PRIVATEKEY;
+//        }
+//    }
+//    else
+//#endif
+//#ifdef WOLFSSL_SP_384
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP384R1) {
+//    #ifndef WC_ECC_NONBLOCK
+//        err = sp_ecc_make_key_384(rng, key->k, &key->pubkey, key->heap);
+//    #else
+//        if (key->nb_ctx) {
+//            err = sp_ecc_make_key_384_nb(&key->nb_ctx->sp_ctx, rng, key->k,
+//                                         &key->pubkey, key->heap);
+//        }
+//        else {
+//        #ifdef WC_ECC_NONBLOCK_ONLY
+//            do { /* perform blocking call to non-blocking function */
+//                err = sp_ecc_make_key_384_nb(&nb_ctx.sp_ctx, rng, key->k,
+//                                             &key->pubkey, key->heap);
+//            } while (err == FP_WOULDBLOCK);
+//        #else
+//            err = sp_ecc_make_key_384(rng, key->k, &key->pubkey, key->heap);
+//        #endif /* WC_ECC_NONBLOCK_ONLY */
+//        }
+//    #endif /* !WC_ECC_NONBLOCK */
+//
+//        if (err == MP_OKAY) {
+//            key->type = ECC_PRIVATEKEY;
+//        }
+//    }
+//    else
+//#endif /* WOLFSSL_SP_384 */
+//#ifdef WOLFSSL_SP_521
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP521R1) {
+//    #ifndef WC_ECC_NONBLOCK
+//        err = sp_ecc_make_key_521(rng, key->k, &key->pubkey, key->heap);
+//    #else
+//        if (key->nb_ctx) {
+//            err = sp_ecc_make_key_521_nb(&key->nb_ctx->sp_ctx, rng, key->k,
+//                                         &key->pubkey, key->heap);
+//        }
+//        else {
+//        #ifdef WC_ECC_NONBLOCK_ONLY
+//            do { /* perform blocking call to non-blocking function */
+//                err = sp_ecc_make_key_521_nb(&nb_ctx.sp_ctx, rng, key->k,
+//                                             &key->pubkey, key->heap);
+//            } while (err == FP_WOULDBLOCK);
+//        #else
+//            err = sp_ecc_make_key_521(rng, key->k, &key->pubkey, key->heap);
+//        #endif /* WC_ECC_NONBLOCK_ONLY */
+//        }
+//    #endif /* !WC_ECC_NONBLOCK */
+//
+//        if (err == MP_OKAY) {
+//            key->type = ECC_PRIVATEKEY;
+//        }
+//    }
+//    else
+//#endif /* WOLFSSL_SP_521 */
+//#endif /* WOLFSSL_HAVE_SP_ECC */
+//
+//   { /* software key gen */
+//        err = WC_KEY_SIZE_E;
+//    }
+//
+//#ifdef HAVE_WOLF_BIGINT
+//    if (err == MP_OKAY)
+//         err = wc_mp_to_bigint(key->k, &key->k->raw);
+//    if (err == MP_OKAY)
+//         err = wc_mp_to_bigint(key->pubkey.x, &key->pubkey.x->raw);
+//    if (err == MP_OKAY)
+//         err = wc_mp_to_bigint(key->pubkey.y, &key->pubkey.y->raw);
+//    if (err == MP_OKAY)
+//         err = wc_mp_to_bigint(key->pubkey.z, &key->pubkey.z->raw);
+//#endif
+//
+//    return err;
+//}
+
+
+//int wc_ecc_make_key_ex2(WC_RNG* rng, int keysize, ecc_key* key, int curve_id,
+//                        int flags)
+//{
+//    int err;
+//
+//    SAVE_VECTOR_REGISTERS(return _svr_ret;);
+//
+//    err = _ecc_make_key_ex(rng, keysize, key, curve_id, flags);
+//
+//    RESTORE_VECTOR_REGISTERS();
+//
+//    return err;
+//}
+
+
+//int wc_ecc_make_key_ex(WC_RNG* rng, int keysize, ecc_key* key, int curve_id)
+//{
+//    return wc_ecc_make_key_ex2(rng, keysize, key, curve_id, WC_ECC_FLAG_NONE);
+//}
+
+
+
+//ecc_key* wc_ecc_key_new(void* heap)
+//{
+//    int devId = INVALID_DEVID;
+//    ecc_key* key;
+//
+//    key = (ecc_key*)XMALLOC(sizeof(ecc_key), heap, DYNAMIC_TYPE_ECC);
+//    if (key) {
+//        if (wc_ecc_init_ex(key, heap, devId) != 0) {
+//            XFREE(key, heap, DYNAMIC_TYPE_ECC);
+//            key = NULL;
+//        }
+//    }
+//
+//    return key;
+//}
+
+
+
+void wc_ecc_key_free(ecc_key* key)
+{
+    if (key) {
+        void* heap = key->heap;
+
+        wc_ecc_free(key);
+//        ForceZero(key, sizeof(ecc_key));
+//        XFREE(key, heap, DYNAMIC_TYPE_ECC);
+        free(key);
+        (void)heap;
+    }
+}
+
+
+/**
+ Make a new ECC key
+ rng          An active RNG state
+ keysize      The keysize for the new key (in octets from 20 to 65 bytes)
+ key          [out] Destination of the newly created key
+ return       MP_OKAY if successful,
+ upon error all allocated memory will be freed
+ */
+
+//int wc_ecc_make_key(WC_RNG* rng, int keysize, ecc_key* key)
+//{
+//    return wc_ecc_make_key_ex(rng, keysize, key, ECC_CURVE_DEF);
+//}
+
+/* Setup dynamic pointers if using normal math for proper freeing */
+
+int wc_ecc_init_ex(ecc_key* key, void* heap, int devId)
+{
+    int ret      = 0;
+
+    if (key == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    XMEMSET(key, 0, sizeof(ecc_key));
+    key->state = ECC_STATE_NONE;
+
+    (void)devId;
+
+    ret = mp_init_multi(key->k, key->pubkey.x, key->pubkey.y, key->pubkey.z,
+                                                                    NULL, NULL);
+    if (ret != MP_OKAY) {
+        return MEMORY_E;
+    }
+
+#ifdef WOLFSSL_HEAP_TEST
+    (void)heap;
+    key->heap = (void*)WOLFSSL_HEAP_TEST;
+#else
+    key->heap = heap;
+#endif
+
+#ifdef WOLFSSL_CHECK_MEM_ZERO
+    mp_memzero_add("ECC k", key->k);
+#endif
+    return ret;
+}
+
+
+int wc_ecc_init(ecc_key* key)
+{
+    return wc_ecc_init_ex(key, NULL, INVALID_DEVID);
+}
+
+
+int wc_ecc_set_flags(ecc_key* key, unsigned int flags)
+{
+    if (key == NULL) {
+        return BAD_FUNC_ARG;
+    }
+    key->flags |= flags;
+    return 0;
+}
+
+
+//static int wc_ecc_get_curve_order_bit_count(const ecc_set_type* dp)
+//{
+//    int err = MP_OKAY;
+//    int orderBits;
+//    DECLARE_CURVE_SPECS(1);
+//
+//    ALLOC_CURVE_SPECS(1, err);
+//    if (err == MP_OKAY) {
+//        err = wc_ecc_curve_load(dp, &curve, ECC_CURVE_FIELD_ORDER);
+//    }
+//
+//    if (err != 0) {
+//       FREE_CURVE_SPECS();
+//       return err;
+//    }
+//    orderBits = mp_count_bits(curve->order);
+//
+//    wc_ecc_curve_free(curve);
+//    FREE_CURVE_SPECS();
+//    return orderBits;
+//}
+
+/**
+  Free an ECC key from memory
+  key   The key you wish to free
+*/
+
+int wc_ecc_free(ecc_key* key)
+{
+    if (key == NULL) {
+        return 0;
+    }
+
+
+    mp_clear(key->pubkey.x);
+    mp_clear(key->pubkey.y);
+    mp_clear(key->pubkey.z);
+
+        mp_forcezero(key->k);
+
+
+#ifdef WOLFSSL_CHECK_MEM_ZERO
+    wc_MemZero_Check(key, sizeof(ecc_key));
+#endif
+
+    return 0;
+}
+
+#ifdef HAVE_ECC_VERIFY
+
+static int wc_ecc_check_r_s_range(ecc_key* key, mp_int* r, mp_int* s)
+{
+    int err = MP_OKAY;
+    DECLARE_CURVE_SPECS(1);
+
+    ALLOC_CURVE_SPECS(1, err);
+    if (err == MP_OKAY) {
+        err = wc_ecc_curve_load(key->dp, &curve, ECC_CURVE_FIELD_ORDER);
+    }
+    if (err != 0) {
+        FREE_CURVE_SPECS();
+        return err;
+    }
+
+    if (mp_iszero(r) || mp_iszero(s)) {
+        err = MP_ZERO_E;
+    }
+    if ((err == 0) && (mp_cmp(r, curve->order) != MP_LT)) {
+        err = MP_VAL;
+    }
+    if ((err == 0) && (mp_cmp(s, curve->order) != MP_LT)) {
+        err = MP_VAL;
+    }
+
+    wc_ecc_curve_free(curve);
+    FREE_CURVE_SPECS();
+    return err;
+}
+
+#ifdef HAVE_ECC_VERIFY_HELPER
+static int ecc_verify_hash_sp(mp_int *r, mp_int *s, const byte* hash,
+    unsigned int hashlen, int* res, ecc_key* key)
+{
+    (void)r;
+    (void)s;
+    (void)hash;
+    (void)hashlen;
+    (void)res;
+    (void)key;
+
+#if defined(WOLFSSL_SP_MATH) && !defined(FREESCALE_LTC_ECC)
+    if (key->idx == ECC_CUSTOM_IDX || (1
+    #ifndef WOLFSSL_SP_NO_256
+         && ecc_sets[key->idx].id != ECC_SECP256R1
+    #endif
+    #ifdef WOLFSSL_SP_SM2
+         && ecc_sets[key->idx].id != ECC_SM2P256V1
+    #endif
+    #ifdef WOLFSSL_SP_384
+         && ecc_sets[key->idx].id != ECC_SECP384R1
+    #endif
+    #ifdef WOLFSSL_SP_521
+         && ecc_sets[key->idx].id != ECC_SECP521R1
+    #endif
+        )) {
+        return WC_KEY_SIZE_E;
+    }
+#endif
+
+#if defined(WOLFSSL_HAVE_SP_ECC)
+    if (key->idx != ECC_CUSTOM_IDX) {
+    #if defined(WC_ECC_NONBLOCK) && defined(WC_ECC_NONBLOCK_ONLY)
+        /* perform blocking call to non-blocking function */
+        ecc_nb_ctx_t nb_ctx;
+        int err;
+        XMEMSET(&nb_ctx, 0, sizeof(nb_ctx));
+        err = NOT_COMPILED_IN; /* set default error */
+    #endif
+    #ifndef WOLFSSL_SP_NO_256
+        if (ecc_sets[key->idx].id == ECC_SECP256R1) {
+        #ifdef WC_ECC_NONBLOCK
+            if (key->nb_ctx) {
+                return sp_ecc_verify_256_nb(&key->nb_ctx->sp_ctx, hash, hashlen,
+                    key->pubkey.x, key->pubkey.y, key->pubkey.z, r, s, res,
+                    key->heap);
+            }
+            #ifdef WC_ECC_NONBLOCK_ONLY
+            do { /* perform blocking call to non-blocking function */
+                err = sp_ecc_verify_256_nb(&nb_ctx.sp_ctx, hash, hashlen,
+                    key->pubkey.x, key->pubkey.y, key->pubkey.z, r, s, res,
+                    key->heap);
+            } while (err == FP_WOULDBLOCK);
+            return err;
+            #endif
+        #endif /* WC_ECC_NONBLOCK */
+        #if !defined(WC_ECC_NONBLOCK) || (defined(WC_ECC_NONBLOCK) && !defined(WC_ECC_NONBLOCK_ONLY))
+            {
+                int ret;
+                SAVE_VECTOR_REGISTERS(return _svr_ret;);
+                ret = sp_ecc_verify_256(hash, hashlen, key->pubkey.x,
+                    key->pubkey.y, key->pubkey.z, r, s, res, key->heap);
+                RESTORE_VECTOR_REGISTERS();
+                return ret;
+            }
+        #endif
+        }
+    #endif
+    #if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+        if (ecc_sets[key->idx].id == ECC_SM2P256V1) {
+            #if defined(FP_ECC_CONTROL) && !defined(WOLFSSL_DSP_BUILD)
+            return sp_ecc_cache_verify_sm2_256(hash, hashlen, key->pubkey.x,
+                key->pubkey.y, key->pubkey.z, r, s, res,
+                sp_ecc_get_cache_entry_256(&(key->pubkey), ECC_SM2P256V1,
+                                          key->fpIdx, key->fpBuild, key->heap),
+                key->heap);
+            #endif
+            #if !defined(FP_ECC_CONTROL)
+            return sp_ecc_verify_sm2_256(hash, hashlen, key->pubkey.x,
+                key->pubkey.y, key->pubkey.z, r, s, res, key->heap);
+            #endif
+        }
+    #endif
+    #ifdef WOLFSSL_SP_384
+        if (ecc_sets[key->idx].id == ECC_SECP384R1) {
+        #ifdef WC_ECC_NONBLOCK
+            if (key->nb_ctx) {
+                return sp_ecc_verify_384_nb(&key->nb_ctx->sp_ctx, hash, hashlen,
+                    key->pubkey.x,  key->pubkey.y, key->pubkey.z, r, s, res,
+                    key->heap);
+            }
+            #ifdef WC_ECC_NONBLOCK_ONLY
+            do { /* perform blocking call to non-blocking function */
+                err = sp_ecc_verify_384_nb(&nb_ctx.sp_ctx, hash, hashlen,
+                    key->pubkey.x, key->pubkey.y, key->pubkey.z, r, s, res,
+                    key->heap);
+            } while (err == FP_WOULDBLOCK);
+            return err;
+            #endif
+        #endif /* WC_ECC_NONBLOCK */
+        #if !defined(WC_ECC_NONBLOCK) || (defined(WC_ECC_NONBLOCK) && !defined(WC_ECC_NONBLOCK_ONLY))
+            {
+                int ret;
+                SAVE_VECTOR_REGISTERS(return _svr_ret;);
+                ret = sp_ecc_verify_384(hash, hashlen, key->pubkey.x,
+                    key->pubkey.y, key->pubkey.z, r, s, res, key->heap);
+                RESTORE_VECTOR_REGISTERS();
+                return ret;
+            }
+        #endif
+        }
+    #endif
+    #ifdef WOLFSSL_SP_521
+        if (ecc_sets[key->idx].id == ECC_SECP521R1) {
+        #ifdef WC_ECC_NONBLOCK
+            if (key->nb_ctx) {
+                return sp_ecc_verify_521_nb(&key->nb_ctx->sp_ctx, hash, hashlen,
+                    key->pubkey.x,  key->pubkey.y, key->pubkey.z, r, s, res,
+                    key->heap);
+            }
+            #ifdef WC_ECC_NONBLOCK_ONLY
+            do { /* perform blocking call to non-blocking function */
+                err = sp_ecc_verify_521_nb(&nb_ctx.sp_ctx, hash, hashlen,
+                    key->pubkey.x, key->pubkey.y, key->pubkey.z, r, s, res,
+                    key->heap);
+            } while (err == FP_WOULDBLOCK);
+            return err;
+            #endif
+        #endif /* WC_ECC_NONBLOCK */
+        #if !defined(WC_ECC_NONBLOCK) || (defined(WC_ECC_NONBLOCK) && !defined(WC_ECC_NONBLOCK_ONLY))
+            {
+                int ret;
+                SAVE_VECTOR_REGISTERS(return _svr_ret;);
+                ret = sp_ecc_verify_521(hash, hashlen, key->pubkey.x,
+                    key->pubkey.y, key->pubkey.z, r, s, res, key->heap);
+                RESTORE_VECTOR_REGISTERS();
+                return ret;
+            }
+        #endif
+        }
+    #endif
+    }
+#endif
+
+    return NOT_COMPILED_IN;
+}
+
+#endif /* HAVE_ECC_VERIFY_HELPER */
+
+/**
+   Verify an ECC signature
+   r           The signature R component to verify
+   s           The signature S component to verify
+   hash        The hash (message digest) that was signed
+   hashlen     The length of the hash (octets)
+   res         Result of signature, 1==valid, 0==invalid
+   key         The corresponding public ECC key
+   return      MP_OKAY if successful (even if the signature is not valid)
+               Caller should check the *res value to determine if the signature
+               is valid or invalid. Other negative values are returned on error.
+*/
+int wc_ecc_verify_hash_ex(mp_int *r, mp_int *s, const byte* hash,
+                    unsigned int hashlen, int* res, ecc_key* key)
+{
+   int           err;
+   unsigned int        keySz = 0;
+   int curveLoaded = 0;
+   DECLARE_CURVE_SPECS(ECC_CURVE_FIELD_COUNT);
+
+   if (r == NULL || s == NULL || hash == NULL || res == NULL || key == NULL)
+       return ECC_BAD_ARG_E;
+
+   /* default to invalid signature */
+   *res = 0;
+
+   /* is the IDX valid ?  */
+   if (wc_ecc_is_valid_idx(key->idx) == 0 || key->dp == NULL) {
+      return ECC_BAD_ARG_E;
+   }
+
+   err = wc_ecc_check_r_s_range(key, r, s);
+   if (err != MP_OKAY) {
+      return err;
+   }
+
+   keySz = (unsigned int)key->dp->size;
+
+#ifndef HAVE_ECC_VERIFY_HELPER
+
+#ifndef WOLFSSL_SE050
+    /* Extract R and S with front zero padding (if required),
+     * SE050 does this in port layer  */
+    XMEMSET(sigRS, 0, sizeof(sigRS));
+    err = mp_to_unsigned_bin(r, sigRS +
+                                (keySz - mp_unsigned_bin_size(r)));
+    if (err != MP_OKAY) {
+        return err;
+    }
+    err = mp_to_unsigned_bin(s, sigRS + keySz +
+                                (keySz - mp_unsigned_bin_size(s)));
+    if (err != MP_OKAY) {
+        return err;
+    }
+#endif /* WOLFSSL_SE050 */
+
+
+#else
+  /* checking if private key with no public part */
+  if (key->type == ECC_PRIVATEKEY_ONLY) {
+      WOLFSSL_MSG("Verify called with private key, generating public part");
+      ALLOC_CURVE_SPECS(ECC_CURVE_FIELD_COUNT, err);
+      if (err != MP_OKAY) {
+          return err;
+      }
+      err = wc_ecc_curve_load(key->dp, &curve, ECC_CURVE_FIELD_ALL);
+      if (err != MP_OKAY) {
+          FREE_CURVE_SPECS();
+          return err;
+      }
+      err = ecc_make_pub_ex(key, curve, NULL, NULL);
+      if (err != MP_OKAY) {
+           WOLFSSL_MSG("Unable to extract public key");
+           wc_ecc_curve_free(curve);
+           FREE_CURVE_SPECS();
+           return err;
+      }
+      curveLoaded = 1;
+  }
+
+  err = ecc_verify_hash_sp(r, s, hash, hashlen, res, key);
+  if (err != NOT_COMPILED_IN) {
+      if (curveLoaded) {
+           wc_ecc_curve_free(curve);
+           FREE_CURVE_SPECS();
+      }
+      return err;
+  }
+
+
+   (void)curveLoaded;
+   wc_ecc_curve_free(curve);
+   FREE_CURVE_SPECS();
+#endif /* HAVE_ECC_VERIFY_HELPER */
+
+   (void)keySz;
+   (void)hashlen;
+
+   return err;
+}
+#endif /* HAVE_ECC_VERIFY */
+
+#ifdef HAVE_ECC_KEY_IMPORT
+/* import point from der
+ * if shortKeySize != 0 then keysize is always (inLen-1)>>1 */
+int wc_ecc_import_point_der_ex(const byte* in, unsigned int inLen,
+                               const int curve_idx, ecc_point* point,
+                               int shortKeySize)
+{
+    int err = 0;
+    int keysize;
+    byte pointType;
+
+    (void)shortKeySize;
+
+    if (in == NULL || point == NULL || (curve_idx < 0) ||
+        (wc_ecc_is_valid_idx(curve_idx) == 0))
+        return ECC_BAD_ARG_E;
+
+    /* must be odd */
+    if ((inLen & 1) == 0) {
+        return ECC_BAD_ARG_E;
+    }
+
+    /* clear if previously allocated */
+    mp_clear(point->x);
+    mp_clear(point->y);
+    mp_clear(point->z);
+
+    /* init point */
+    err = mp_init_multi(point->x, point->y, point->z, NULL, NULL, NULL);
+    if (err != MP_OKAY)
+        return MEMORY_E;
+
+    SAVE_VECTOR_REGISTERS(return _svr_ret;);
+
+    /* check for point type (4, 2, or 3) */
+    pointType = in[0];
+    if (pointType != ECC_POINT_UNCOMP && pointType != ECC_POINT_COMP_EVEN &&
+                                         pointType != ECC_POINT_COMP_ODD) {
+        err = ASN_PARSE_E;
+    }
+
+    if (pointType == ECC_POINT_COMP_EVEN || pointType == ECC_POINT_COMP_ODD) {
+        err = NOT_COMPILED_IN;
+    }
+
+    /* adjust to skip first byte */
+    inLen -= 1;
+    in += 1;
+
+    /* calculate key size based on inLen / 2 if uncompressed or shortKeySize
+     * is true */
+    keysize = (int)(inLen>>1);
+
+    /* read data */
+    if (err == MP_OKAY)
+        err = mp_read_unsigned_bin(point->x, in, (unsigned int)keysize);
+
+
+    if (err == MP_OKAY) {
+            err = mp_read_unsigned_bin(point->y, in + keysize, (unsigned int)keysize);
+    }
+    if (err == MP_OKAY)
+        err = mp_set(point->z, 1);
+
+    if (err != MP_OKAY) {
+        mp_clear(point->x);
+        mp_clear(point->y);
+        mp_clear(point->z);
+    }
+
+    RESTORE_VECTOR_REGISTERS();
+
+    return err;
+}
+
+/* function for backwards compatibility with previous implementations */
+int wc_ecc_import_point_der(const byte* in, unsigned int inLen, const int curve_idx,
+                            ecc_point* point)
+{
+    return wc_ecc_import_point_der_ex(in, inLen, curve_idx, point, 1);
+}
+#endif /* HAVE_ECC_KEY_IMPORT */
+
+#ifdef HAVE_ECC_KEY_EXPORT
+/* export point to der */
+
+int wc_ecc_export_point_der_ex(const int curve_idx, ecc_point* point, byte* out,
+                               unsigned int* outLen, int compressed)
+{
+    if (compressed == 0)
+        return wc_ecc_export_point_der(curve_idx, point, out, outLen);
+    return NOT_COMPILED_IN;
+}
+
+int wc_ecc_export_point_der(const int curve_idx, ecc_point* point, byte* out,
+                            unsigned int* outLen)
+{
+    int    ret = MP_OKAY;
+    unsigned int numlen;
+#ifdef WOLFSSL_SMALL_STACK
+    byte*  buf;
+#else
+    byte   buf[ECC_BUFSIZE];
+#endif
+
+    if ((curve_idx < 0) || (wc_ecc_is_valid_idx(curve_idx) == 0))
+        return ECC_BAD_ARG_E;
+
+    numlen = (unsigned int)ecc_sets[curve_idx].size;
+
+    /* return length needed only */
+    if (point != NULL && out == NULL && outLen != NULL) {
+        *outLen = 1 + 2*numlen;
+        return LENGTH_ONLY_E;
+    }
+
+    if (point == NULL || out == NULL || outLen == NULL)
+        return ECC_BAD_ARG_E;
+
+    if (*outLen < (1 + 2*numlen)) {
+        *outLen = 1 + 2*numlen;
+        return BUFFER_E;
+    }
+
+    /* Sanity check the ordinates' sizes. */
+    if (((unsigned int)mp_unsigned_bin_size(point->x) > numlen) ||
+        ((unsigned int)mp_unsigned_bin_size(point->y) > numlen)) {
+        return ECC_BAD_ARG_E;
+    }
+
+    /* store byte point type */
+    out[0] = ECC_POINT_UNCOMP;
+
+#ifdef WOLFSSL_SMALL_STACK
+    buf = (byte*)XMALLOC(ECC_BUFSIZE, NULL, DYNAMIC_TYPE_ECC_BUFFER);
+    if (buf == NULL)
+        return MEMORY_E;
+#endif
+
+    /* pad and store x */
+    XMEMSET(buf, 0, ECC_BUFSIZE);
+    ret = mp_to_unsigned_bin(point->x, buf +
+        (numlen - (unsigned int)mp_unsigned_bin_size(point->x)));
+    if (ret != MP_OKAY)
+        goto done;
+    XMEMCPY(out+1, buf, numlen);
+
+    /* pad and store y */
+    XMEMSET(buf, 0, ECC_BUFSIZE);
+    ret = mp_to_unsigned_bin(point->y, buf +
+        (numlen - (unsigned int)mp_unsigned_bin_size(point->y)));
+    if (ret != MP_OKAY)
+        goto done;
+    XMEMCPY(out+1+numlen, buf, numlen);
+
+    *outLen = 1 + 2*numlen;
+
+done:
+#ifdef WOLFSSL_SMALL_STACK
+    XFREE(buf, NULL, DYNAMIC_TYPE_ECC_BUFFER);
+#endif
+
+    return ret;
+}
+
+
+/* export public ECC key in ANSI X9.63 format */
+
+int wc_ecc_export_x963(ecc_key* key, byte* out, unsigned int* outLen)
+{
+   int    ret = MP_OKAY;
+   unsigned int numlen;
+#ifdef WOLFSSL_SMALL_STACK
+   byte*  buf;
+#else
+   byte   buf[ECC_BUFSIZE];
+#endif
+   unsigned int pubxlen, pubylen;
+
+   /* return length needed only */
+   if (key != NULL && out == NULL && outLen != NULL) {
+      /* if key hasn't been setup assume max bytes for size estimation */
+      numlen = key->dp ? (unsigned int)key->dp->size : MAX_ECC_BYTES;
+      *outLen = 1 + 2 * numlen;
+      return LENGTH_ONLY_E;
+   }
+
+   if (key == NULL || out == NULL || outLen == NULL)
+      return ECC_BAD_ARG_E;
+
+   if (key->type == ECC_PRIVATEKEY_ONLY)
+       return ECC_PRIVATEONLY_E;
+
+   if (key->type == 0 || wc_ecc_is_valid_idx(key->idx) == 0 || key->dp == NULL){
+       return ECC_BAD_ARG_E;
+   }
+
+   numlen = (unsigned int)key->dp->size;
+
+    /* verify room in out buffer */
+   if (*outLen < (1 + 2*numlen)) {
+      *outLen = 1 + 2*numlen;
+      return BUFFER_E;
+   }
+
+   /* verify public key length is less than key size */
+   pubxlen = (unsigned int)mp_unsigned_bin_size(key->pubkey.x);
+   pubylen = (unsigned int)mp_unsigned_bin_size(key->pubkey.y);
+   if ((pubxlen > numlen) || (pubylen > numlen)) {
+      WOLFSSL_MSG("Public key x/y invalid!");
+      return BUFFER_E;
+   }
+
+   /* store byte point type */
+   out[0] = ECC_POINT_UNCOMP;
+
+#ifdef WOLFSSL_SMALL_STACK
+   buf = (byte*)XMALLOC(ECC_BUFSIZE, NULL, DYNAMIC_TYPE_ECC_BUFFER);
+   if (buf == NULL)
+      return MEMORY_E;
+#endif
+
+   /* pad and store x */
+   XMEMSET(buf, 0, ECC_BUFSIZE);
+   ret = mp_to_unsigned_bin(key->pubkey.x, buf + (numlen - pubxlen));
+   if (ret != MP_OKAY)
+      goto done;
+   XMEMCPY(out+1, buf, numlen);
+
+   /* pad and store y */
+   XMEMSET(buf, 0, ECC_BUFSIZE);
+   ret = mp_to_unsigned_bin(key->pubkey.y, buf + (numlen - pubylen));
+   if (ret != MP_OKAY)
+      goto done;
+   XMEMCPY(out+1+numlen, buf, numlen);
+
+   *outLen = 1 + 2*numlen;
+
+done:
+#ifdef WOLFSSL_SMALL_STACK
+   XFREE(buf, NULL, DYNAMIC_TYPE_ECC_BUFFER);
+#endif
+
+   return ret;
+}
+
+
+/* export public ECC key in ANSI X9.63 format, extended with
+ * compression option */
+
+int wc_ecc_export_x963_ex(ecc_key* key, byte* out, unsigned int* outLen,
+                          int compressed)
+{
+    if (compressed == 0)
+        return wc_ecc_export_x963(key, out, outLen);
+    return NOT_COMPILED_IN;
+}
+#endif /* HAVE_ECC_KEY_EXPORT */
+
+
+/* is ecc point on curve described by dp ? */
+//static int _ecc_is_point(ecc_point* ecp, mp_int* a, mp_int* b, mp_int* prime)
+//{
+//   (void)a;
+//   (void)b;
+//
+//#ifdef WOLFSSL_HAVE_SP_ECC
+//#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+//   if ((mp_count_bits(prime) == 256) && (!mp_is_bit_set(prime, 224))) {
+//       return sp_ecc_is_point_sm2_256(ecp->x, ecp->y);
+//   }
+//#endif
+//#ifndef WOLFSSL_SP_NO_256
+//   if (mp_count_bits(prime) == 256) {
+//       return sp_ecc_is_point_256(ecp->x, ecp->y);
+//	   return 1;
+//   }
+//#endif
+//#ifdef WOLFSSL_SP_384
+//   if (mp_count_bits(prime) == 384) {
+//       return sp_ecc_is_point_384(ecp->x, ecp->y);
+//   }
+//#endif
+//#ifdef WOLFSSL_SP_521
+//   if (mp_count_bits(prime) == 521) {
+//       return sp_ecc_is_point_521(ecp->x, ecp->y);
+//   }
+//#endif
+//#else
+//   (void)ecp;
+//   (void)prime;
+//#endif
+//   return WC_KEY_SIZE_E;
+//}
+
+
+/* is ecc point on curve described by dp ? */
+static int _ecc_is_point(ecc_point* ecp, mp_int* a, mp_int* b, mp_int* prime)
+{
+#if !defined(WOLFSSL_SP_MATH)
+   int err;
+#ifdef WOLFSSL_SMALL_STACK
+   mp_int* t1;
+   mp_int* t2;
+#else
+   mp_int  t1[1], t2[1];
+#endif
+
+#ifdef WOLFSSL_SMALL_STACK
+   t1 = (mp_int*)XMALLOC(sizeof(mp_int), NULL, DYNAMIC_TYPE_ECC);
+   if (t1 == NULL)
+       return MEMORY_E;
+   t2 = (mp_int*)XMALLOC(sizeof(mp_int), NULL, DYNAMIC_TYPE_ECC);
+   if (t2 == NULL) {
+       XFREE(t1, NULL, DYNAMIC_TYPE_ECC);
+       return MEMORY_E;
+   }
+#endif
+
+   if ((err = mp_init_multi(t1, t2, NULL, NULL, NULL, NULL)) != MP_OKAY) {
+   #ifdef WOLFSSL_SMALL_STACK
+      XFREE(t2, NULL, DYNAMIC_TYPE_ECC);
+      XFREE(t1, NULL, DYNAMIC_TYPE_ECC);
+   #endif
+      return err;
+   }
+
+   SAVE_VECTOR_REGISTERS(err = _svr_ret;);
+
+   /* compute y^2 */
+   if (err == MP_OKAY)
+       err = mp_sqr(ecp->y, t1);
+
+   /* compute x^3 */
+   if (err == MP_OKAY)
+       err = mp_sqr(ecp->x, t2);
+   if (err == MP_OKAY)
+       err = mp_mod(t2, prime, t2);
+   if (err == MP_OKAY)
+       err = mp_mul(ecp->x, t2, t2);
+
+   /* compute y^2 - x^3 */
+   if (err == MP_OKAY)
+       err = mp_submod(t1, t2, prime, t1);
+
+   /* Determine if curve "a" should be used in calc */
+#ifdef WOLFSSL_CUSTOM_CURVES
+   if (err == MP_OKAY) {
+      /* Use a and prime to determine if a == 3 */
+      err = mp_set(t2, 0);
+      if (err == MP_OKAY)
+          err = mp_submod(prime, a, prime, t2);
+   }
+   if (err == MP_OKAY && mp_cmp_d(t2, 3) != MP_EQ) {
+      /* compute y^2 - x^3 + a*x */
+      if (err == MP_OKAY)
+          err = mp_mulmod(t2, ecp->x, prime, t2);
+      if (err == MP_OKAY)
+          err = mp_addmod(t1, t2, prime, t1);
+   }
+   else
+#endif /* WOLFSSL_CUSTOM_CURVES */
+   {
+      /* assumes "a" == 3 */
+      (void)a;
+
+      /* compute y^2 - x^3 + 3x */
+      if (err == MP_OKAY)
+          err = mp_add(t1, ecp->x, t1);
+      if (err == MP_OKAY)
+          err = mp_add(t1, ecp->x, t1);
+      if (err == MP_OKAY)
+          err = mp_add(t1, ecp->x, t1);
+      if (err == MP_OKAY)
+          err = mp_mod(t1, prime, t1);
+  }
+
+   /* adjust range (0, prime) */
+   while (err == MP_OKAY && mp_isneg(t1)) {
+      err = mp_add(t1, prime, t1);
+   }
+   while (err == MP_OKAY && mp_cmp(t1, prime) != MP_LT) {
+      err = mp_sub(t1, prime, t1);
+   }
+
+   /* compare to b */
+   if (err == MP_OKAY) {
+       if (mp_cmp(t1, b) != MP_EQ) {
+          err = IS_POINT_E;
+       } else {
+          err = MP_OKAY;
+       }
+   }
+
+   mp_clear(t1);
+   mp_clear(t2);
+
+//   RESTORE_VECTOR_REGISTERS();
+
+#ifdef WOLFSSL_SMALL_STACK
+   XFREE(t2, NULL, DYNAMIC_TYPE_ECC);
+   XFREE(t1, NULL, DYNAMIC_TYPE_ECC);
+#endif
+
+   return err;
+#else
+   (void)a;
+   (void)b;
+
+#ifdef WOLFSSL_HAVE_SP_ECC
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+   if ((mp_count_bits(prime) == 256) && (!mp_is_bit_set(prime, 224))) {
+       return sp_ecc_is_point_sm2_256(ecp->x, ecp->y);
+   }
+#endif
+#ifndef WOLFSSL_SP_NO_256
+   if (mp_count_bits(prime) == 256) {
+       return sp_ecc_is_point_256(ecp->x, ecp->y);
+   }
+#endif
+#ifdef WOLFSSL_SP_384
+   if (mp_count_bits(prime) == 384) {
+       return sp_ecc_is_point_384(ecp->x, ecp->y);
+   }
+#endif
+#ifdef WOLFSSL_SP_521
+   if (mp_count_bits(prime) == 521) {
+       return sp_ecc_is_point_521(ecp->x, ecp->y);
+   }
+#endif
+#else
+   (void)ecp;
+   (void)prime;
+#endif
+   return WC_KEY_SIZE_E;
+#endif
+}
+
+
+
+int wc_ecc_is_point(ecc_point* ecp, mp_int* a, mp_int* b, mp_int* prime)
+{
+    int err = MP_OKAY;
+
+    /* Validate parameters. */
+    if ((ecp == NULL) || (a == NULL) || (b == NULL) || (prime == NULL)) {
+        err = BAD_FUNC_ARG;
+    }
+
+    if (err == MP_OKAY) {
+        /* x must be in the range [0, p-1] */
+        if ((mp_cmp(ecp->x, prime) != MP_LT) || mp_isneg(ecp->x)) {
+            err = ECC_OUT_OF_RANGE_E;
+        }
+    }
+
+    if (err == MP_OKAY) {
+        /* y must be in the range [0, p-1] */
+        if ((mp_cmp(ecp->y, prime) != MP_LT) || mp_isneg(ecp->y)) {
+            err = ECC_OUT_OF_RANGE_E;
+        }
+    }
+
+    if (err == MP_OKAY) {
+        /* z must be one, that is point must be in affine form. */
+        // if (!mp_isone(ecp->z)) {
+        //     err = ECC_BAD_ARG_E;
+        // }
+    }
+
+    if (err == MP_OKAY) {
+        /* Check x and y are valid for curve equation. */
+        err = _ecc_is_point(ecp, a, b, prime);
+    }
+
+    return err;
+}
+
+#ifdef HAVE_ECC_CHECK_PUBKEY_ORDER
+/* validate order * pubkey = point at infinity, 0 on success */
+static int ecc_check_pubkey_order(ecc_key* key, ecc_point* pubkey, mp_int* a,
+        mp_int* prime, mp_int* order)
+{
+    ecc_point* inf = NULL;
+#ifdef WOLFSSL_NO_MALLOC
+    ecc_point  lcl_inf;
+#endif
+    int err;
+
+    if (key == NULL)
+        return BAD_FUNC_ARG;
+   if (mp_count_bits(pubkey->x) > mp_count_bits(prime) ||
+       mp_count_bits(pubkey->y) > mp_count_bits(prime) ||
+       mp_count_bits(pubkey->z) > mp_count_bits(prime)) {
+       return IS_POINT_E;
+   }
+
+#ifdef WOLFSSL_NO_MALLOC
+    inf = &lcl_inf;
+#endif
+    err = wc_ecc_new_point_ex(&inf, key->heap);
+    if (err == MP_OKAY) {
+#ifdef WOLFSSL_HAVE_SP_ECC
+#ifndef WOLFSSL_SP_NO_256
+        if (key->idx != ECC_CUSTOM_IDX &&
+                                       ecc_sets[key->idx].id == ECC_SECP256R1) {
+            err = sp_ecc_mulmod_256(order, pubkey, inf, 1, key->heap);
+        }
+        else
+#endif
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+        if (key->idx != ECC_CUSTOM_IDX &&
+                                       ecc_sets[key->idx].id == ECC_SM2P256V1) {
+            err = sp_ecc_mulmod_sm2_256(order, pubkey, inf, 1, key->heap);
+        }
+        else
+#endif
+#ifdef WOLFSSL_SP_384
+        if (key->idx != ECC_CUSTOM_IDX &&
+                                       ecc_sets[key->idx].id == ECC_SECP384R1) {
+            err = sp_ecc_mulmod_384(order, pubkey, inf, 1, key->heap);
+        }
+        else
+#endif
+#ifdef WOLFSSL_SP_521
+        if (key->idx != ECC_CUSTOM_IDX &&
+                                       ecc_sets[key->idx].id == ECC_SECP521R1) {
+            err = sp_ecc_mulmod_521(order, pubkey, inf, 1, key->heap);
+        }
+        else
+#endif
+#endif
+        {
+            (void)a;
+            (void)prime;
+
+            err = WC_KEY_SIZE_E;
+        }
+    }
+
+    wc_ecc_del_point_ex(inf, key->heap);
+
+    return err;
+}
+#endif /* !WOLFSSL_SP_MATH */
+
+
+/* Validate the public key per SP 800-56Ar3 section 5.6.2.3.3,
+ * ECC Full Public Key Validation Routine. If the parameter
+ * partial is set, then it follows section 5.6.2.3.4, the ECC
+ * Partial Public Key Validation Routine.
+ * If the parameter priv is set, add in a few extra
+ * checks on the bounds of the private key. */
+//static int _ecc_validate_public_key(ecc_key* key, int partial, int priv)
+//{
+//    int err = MP_OKAY;
+//#ifdef HAVE_ECC_CHECK_PUBKEY_ORDER
+//    mp_int* b = NULL;
+//        #ifndef WOLFSSL_SMALL_STACK
+//            mp_int b_lcl;
+//        #endif
+//        DECLARE_CURVE_SPECS(3);
+//#endif /* HAVE_ECC_CHECK_PUBKEY_ORDER */
+//
+//    ASSERT_SAVED_VECTOR_REGISTERS();
+//
+//    if (key == NULL)
+//        return BAD_FUNC_ARG;
+//
+//#ifdef WOLFSSL_HAVE_SP_ECC
+//#ifndef WOLFSSL_SP_NO_256
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP256R1) {
+//        return sp_ecc_check_key_256(key->pubkey.x, key->pubkey.y,
+//            key->type == ECC_PRIVATEKEY ? key->k : NULL, key->heap);
+//    }
+//#endif
+//#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SM2P256V1) {
+//        return sp_ecc_check_key_sm2_256(key->pubkey.x, key->pubkey.y,
+//            key->type == ECC_PRIVATEKEY ? key->k : NULL, key->heap);
+//    }
+//#endif
+//#ifdef WOLFSSL_SP_384
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP384R1) {
+//        return sp_ecc_check_key_384(key->pubkey.x, key->pubkey.y,
+//            key->type == ECC_PRIVATEKEY ? key->k : NULL, key->heap);
+//    }
+//#endif
+//#ifdef WOLFSSL_SP_521
+//    if (key->idx != ECC_CUSTOM_IDX && ecc_sets[key->idx].id == ECC_SECP521R1) {
+//        return sp_ecc_check_key_521(key->pubkey.x, key->pubkey.y,
+//            key->type == ECC_PRIVATEKEY ? key->k : NULL, key->heap);
+//    }
+//#endif
+//#endif
+//
+//    err = WC_KEY_SIZE_E;
+//    (void)partial;
+//    (void)priv;
+//    return err;
+//}
+
+
+/* perform sanity checks on ecc key validity, 0 on success */
+
+//int wc_ecc_check_key(ecc_key* key)
+//{
+//    int ret;
+//    SAVE_VECTOR_REGISTERS(return _svr_ret;);
+//    ret = _ecc_validate_public_key(key, 0, 1);
+//    RESTORE_VECTOR_REGISTERS();
+//    return ret;
+//}
+
+
+#ifdef HAVE_ECC_KEY_IMPORT
+/* import public ECC key in ANSI X9.63 format */
+int wc_ecc_import_x963_ex(const byte* in, unsigned int inLen, ecc_key* key,
+                          int curve_id)
+{
+    int err = MP_OKAY;
+    int keysize = 0;
+    byte pointType;
+    if (in == NULL || key == NULL)
+        return BAD_FUNC_ARG;
+
+    /* must be odd */
+    if ((inLen & 1) == 0) {
+        return ECC_BAD_ARG_E;
+    }
+
+    /* make sure required variables are reset */
+    wc_ecc_reset(key);
+
+    /* init key */
+        err = mp_init_multi(key->k,
+                    key->pubkey.x, key->pubkey.y, key->pubkey.z, NULL, NULL);
+    if (err != MP_OKAY)
+        return MEMORY_E;
+
+    SAVE_VECTOR_REGISTERS(return _svr_ret;);
+
+    /* check for point type (4, 2, or 3) */
+    pointType = in[0];
+    if (pointType != ECC_POINT_UNCOMP && pointType != ECC_POINT_COMP_EVEN &&
+                                         pointType != ECC_POINT_COMP_ODD) {
+        err = ASN_PARSE_E;
+    }
+
+    if (pointType == ECC_POINT_COMP_EVEN || pointType == ECC_POINT_COMP_ODD) {
+        err = NOT_COMPILED_IN;
+    }
+
+    /* adjust to skip first byte */
+    inLen -= 1;
+    in += 1;
+
+    if (err == MP_OKAY) {
+        /* determine key size */
+        keysize = (int)(inLen>>1);
+        err = wc_ecc_set_curve(key, keysize, curve_id);
+        key->type = ECC_PUBLICKEY;
+    }
+
+    /* read data */
+    if (err == MP_OKAY)
+        err = mp_read_unsigned_bin(key->pubkey.x, in, (unsigned int)keysize);
+
+    if (err == MP_OKAY) {
+        {
+            err = mp_read_unsigned_bin(key->pubkey.y, in + keysize,
+                (unsigned int)keysize);
+        }
+    }
+    if (err == MP_OKAY)
+        err = mp_set(key->pubkey.z, 1);
+
+
+    if (err != MP_OKAY) {
+        mp_clear(key->pubkey.x);
+        mp_clear(key->pubkey.y);
+        mp_clear(key->pubkey.z);
+        mp_clear(key->k);
+    }
+
+    RESTORE_VECTOR_REGISTERS();
+
+    return err;
+}
+
+
+int wc_ecc_import_x963(const byte* in, unsigned int inLen, ecc_key* key)
+{
+    return wc_ecc_import_x963_ex(in, inLen, key, ECC_CURVE_DEF);
+}
+#endif /* HAVE_ECC_KEY_IMPORT */
+
+#ifdef HAVE_ECC_KEY_EXPORT
+
+/* export ecc key to component form, d is optional if only exporting public
+ * encType is WC_TYPE_UNSIGNED_BIN or WC_TYPE_HEX_STR
+ * return MP_OKAY on success */
+int wc_ecc_export_ex(ecc_key* key, byte* qx, unsigned int* qxLen,
+                 byte* qy, unsigned int* qyLen, byte* d, unsigned int* dLen, int encType)
+{
+    int err = 0;
+    unsigned int keySz;
+
+    if (key == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    if (wc_ecc_is_valid_idx(key->idx) == 0 || key->dp == NULL) {
+        return ECC_BAD_ARG_E;
+    }
+    keySz = (unsigned int)key->dp->size;
+
+    /* private key, d */
+    if (d != NULL) {
+        if (dLen == NULL ||
+            (key->type != ECC_PRIVATEKEY && key->type != ECC_PRIVATEKEY_ONLY))
+            return BAD_FUNC_ARG;
+        {
+            err = wc_export_int(key->k, d, dLen, keySz, encType);
+            if (err != MP_OKAY)
+                return err;
+        }
+    }
+
+    /* public x component */
+    if (qx != NULL) {
+        if (qxLen == NULL || key->type == ECC_PRIVATEKEY_ONLY)
+            return BAD_FUNC_ARG;
+
+        err = wc_export_int(key->pubkey.x, qx, qxLen, keySz, encType);
+        if (err != MP_OKAY)
+            return err;
+    }
+
+    /* public y component */
+    if (qy != NULL) {
+        if (qyLen == NULL || key->type == ECC_PRIVATEKEY_ONLY)
+            return BAD_FUNC_ARG;
+
+        err = wc_export_int(key->pubkey.y, qy, qyLen, keySz, encType);
+        if (err != MP_OKAY)
+            return err;
+    }
+
+    return err;
+}
+
+
+/* export ecc private key only raw, outLen is in/out size as unsigned bin
+   return MP_OKAY on success */
+
+int wc_ecc_export_private_only(ecc_key* key, byte* out, unsigned int* outLen)
+{
+    if (out == NULL || outLen == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    return wc_ecc_export_ex(key, NULL, NULL, NULL, NULL, out, outLen,
+        WC_TYPE_UNSIGNED_BIN);
+}
+
+/* export public key to raw elements including public (Qx,Qy) as unsigned bin
+ * return MP_OKAY on success, negative on error */
+int wc_ecc_export_public_raw(ecc_key* key, byte* qx, unsigned int* qxLen,
+                             byte* qy, unsigned int* qyLen)
+{
+    if (qx == NULL || qxLen == NULL || qy == NULL || qyLen == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    return wc_ecc_export_ex(key, qx, qxLen, qy, qyLen, NULL, NULL,
+        WC_TYPE_UNSIGNED_BIN);
+}
+
+/* export ecc key to raw elements including public (Qx,Qy) and
+ *   private (d) as unsigned bin
+ * return MP_OKAY on success, negative on error */
+int wc_ecc_export_private_raw(ecc_key* key, byte* qx, unsigned int* qxLen,
+                              byte* qy, unsigned int* qyLen, byte* d, unsigned int* dLen)
+{
+    return wc_ecc_export_ex(key, qx, qxLen, qy, qyLen, d, dLen,
+        WC_TYPE_UNSIGNED_BIN);
+}
+
+#endif /* HAVE_ECC_KEY_EXPORT */
+
+#ifdef HAVE_ECC_KEY_IMPORT
+/* import private key, public part optional if (pub) passed as NULL */
+int wc_ecc_import_private_key_ex(const byte* priv, unsigned int privSz,
+                                 const byte* pub, unsigned int pubSz, ecc_key* key,
+                                 int curve_id)
+{
+    int ret;
+    if (key == NULL || priv == NULL)
+        return BAD_FUNC_ARG;
+
+    /* public optional, NULL if only importing private */
+    if (pub != NULL) {
+        (void)pubSz;
+        ret = NOT_COMPILED_IN;
+    }
+    else {
+        /* make sure required variables are reset */
+        wc_ecc_reset(key);
+
+        /* set key size */
+        ret = wc_ecc_set_curve(key, (int)privSz, curve_id);
+        key->type = ECC_PRIVATEKEY_ONLY;
+    }
+
+    if (ret != 0)
+        return ret;
+
+    ret = mp_read_unsigned_bin(key->k, priv, privSz);
+#ifdef HAVE_WOLF_BIGINT
+    if (ret == 0 &&
+                  wc_bigint_from_unsigned_bin(&key->k->raw, priv, privSz) != 0) {
+        mp_clear(key->k);
+        ret = ASN_GETINT_E;
+    }
+#endif /* HAVE_WOLF_BIGINT */
+
+    return ret;
+}
+
+/* ecc private key import, public key in ANSI X9.63 format, private raw */
+
+int wc_ecc_import_private_key(const byte* priv, unsigned int privSz, const byte* pub,
+                           unsigned int pubSz, ecc_key* key)
+{
+    return wc_ecc_import_private_key_ex(priv, privSz, pub, pubSz, key,
+                                                                ECC_CURVE_DEF);
+}
+#endif /* HAVE_ECC_KEY_IMPORT */
+
+#ifdef HAVE_ECC_KEY_IMPORT
+static int wc_ecc_import_raw_private(ecc_key* key, const char* qx,
+          const char* qy, const char* d, int curve_id, int encType)
+{
+    int err = MP_OKAY;
+
+    /* if d is NULL, only import as public key using Qx,Qy */
+    if (key == NULL || qx == NULL || qy == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    /* make sure required variables are reset */
+    wc_ecc_reset(key);
+
+    /* set curve type and index */
+    err = wc_ecc_set_curve(key, 0, curve_id);
+    if (err != 0) {
+        return err;
+    }
+
+    /* init key */
+    err = mp_init_multi(key->k, key->pubkey.x, key->pubkey.y, key->pubkey.z,
+                                                                  NULL, NULL);
+    if (err != MP_OKAY)
+        return MEMORY_E;
+
+    /* read Qx */
+    if (err == MP_OKAY) {
+        if (encType == WC_TYPE_HEX_STR)
+            err = mp_read_radix(key->pubkey.x, qx, MP_RADIX_HEX);
+        else
+            err = mp_read_unsigned_bin(key->pubkey.x, (const byte*)qx,
+                (unsigned int)key->dp->size);
+
+        if (mp_isneg(key->pubkey.x)) {
+            WOLFSSL_MSG("Invalid Qx");
+            err = BAD_FUNC_ARG;
+        }
+        if (mp_unsigned_bin_size(key->pubkey.x) > key->dp->size) {
+            err = BAD_FUNC_ARG;
+        }
+    }
+
+    /* read Qy */
+    if (err == MP_OKAY) {
+        if (encType == WC_TYPE_HEX_STR)
+            err = mp_read_radix(key->pubkey.y, qy, MP_RADIX_HEX);
+        else
+            err = mp_read_unsigned_bin(key->pubkey.y, (const byte*)qy,
+                (unsigned int)key->dp->size);
+
+        if (mp_isneg(key->pubkey.y)) {
+            WOLFSSL_MSG("Invalid Qy");
+            err = BAD_FUNC_ARG;
+        }
+        if (mp_unsigned_bin_size(key->pubkey.y) > key->dp->size) {
+            err = BAD_FUNC_ARG;
+        }
+    }
+
+    if (err == MP_OKAY) {
+        if (mp_iszero(key->pubkey.x) && mp_iszero(key->pubkey.y)) {
+            WOLFSSL_MSG("Invalid Qx and Qy");
+            err = ECC_INF_E;
+        }
+    }
+
+    if (err == MP_OKAY)
+        err = mp_set(key->pubkey.z, 1);
+
+    /* import private key */
+    if (err == MP_OKAY) {
+        if (d != NULL) {
+            key->type = ECC_PRIVATEKEY;
+            if (encType == WC_TYPE_HEX_STR)
+                err = mp_read_radix(key->k, d, MP_RADIX_HEX);
+            else {
+                {
+                    err = mp_read_unsigned_bin(key->k, (const byte*)d,
+                        (unsigned int)key->dp->size);
+                }
+            }
+            if (mp_iszero(key->k) || mp_isneg(key->k)) {
+                WOLFSSL_MSG("Invalid private key");
+                err = BAD_FUNC_ARG;
+            }
+        } else {
+            key->type = ECC_PUBLICKEY;
+        }
+    }
+
+
+    if (err != MP_OKAY) {
+        mp_clear(key->pubkey.x);
+        mp_clear(key->pubkey.y);
+        mp_clear(key->pubkey.z);
+        mp_clear(key->k);
+    }
+
+    return err;
+}
+
+/**
+   Import raw ECC key
+   key       The destination ecc_key structure
+   qx        x component of the public key, as ASCII hex string
+   qy        y component of the public key, as ASCII hex string
+   d         private key, as ASCII hex string, optional if importing public
+             key only
+   dp        Custom ecc_set_type
+   return    MP_OKAY on success
+*/
+int wc_ecc_import_raw_ex(ecc_key* key, const char* qx, const char* qy,
+                   const char* d, int curve_id)
+{
+    return wc_ecc_import_raw_private(key, qx, qy, d, curve_id,
+        WC_TYPE_HEX_STR);
+
+}
+
+/* Import x, y and optional private (d) as unsigned binary */
+int wc_ecc_import_unsigned(ecc_key* key, const byte* qx, const byte* qy,
+                   const byte* d, int curve_id)
+{
+    return wc_ecc_import_raw_private(key, (const char*)qx, (const char*)qy,
+        (const char*)d, curve_id, WC_TYPE_UNSIGNED_BIN);
+}
+
+/**
+   Import raw ECC key
+   key       The destination ecc_key structure
+   qx        x component of the public key, as ASCII hex string
+   qy        y component of the public key, as ASCII hex string
+   d         private key, as ASCII hex string, optional if importing public
+             key only
+   curveName ECC curve name, from ecc_sets[]
+   return    MP_OKAY on success
+*/
+
+int wc_ecc_import_raw(ecc_key* key, const char* qx, const char* qy,
+                   const char* d, const char* curveName)
+{
+    int err, x;
+
+    /* if d is NULL, only import as public key using Qx,Qy */
+    if (key == NULL || qx == NULL || qy == NULL || curveName == NULL) {
+        return BAD_FUNC_ARG;
+    }
+
+    /* set curve type and index */
+    for (x = 0; ecc_sets[x].size != 0; x++) {
+        if (XSTRNCMP(ecc_sets[x].name, curveName,
+                     XSTRLEN(curveName)) == 0) {
+            break;
+        }
+    }
+
+    if (ecc_sets[x].size == 0) {
+        WOLFSSL_MSG("ecc_set curve name not found");
+        err = ASN_PARSE_E;
+    } else {
+        return wc_ecc_import_raw_private(key, qx, qy, d, ecc_sets[x].id,
+            WC_TYPE_HEX_STR);
+    }
+
+    return err;
+}
+#endif /* HAVE_ECC_KEY_IMPORT */
+
+/* key size in octets */
+
+int wc_ecc_size(ecc_key* key)
+{
+    if (key == NULL || key->dp == NULL)
+        return 0;
+
+    return key->dp->size;
+}
+
+/* maximum signature size based on key size */
+
+//int wc_ecc_sig_size_calc(int sz)
+//{
+//    int maxSigSz = 0;
+//
+//    /* calculate based on key bits */
+//    /* maximum possible signature header size is 7 bytes plus 2 bytes padding */
+//    maxSigSz = (sz * 2) + SIG_HEADER_SZ + ECC_MAX_PAD_SZ;
+//
+//    /* if total length is less than 128 + SEQ(1)+LEN(1) then subtract 1 */
+//    if (maxSigSz < (128 + 2)) {
+//        maxSigSz -= 1;
+//    }
+//
+//    return maxSigSz;
+//}
+
+/* maximum signature size based on actual key curve */
+
+//int wc_ecc_sig_size(const ecc_key* key)
+//{
+//    int maxSigSz;
+//    int orderBits, keySz;
+//
+//    if (key == NULL || key->dp == NULL)
+//        return 0;
+//
+//    /* the signature r and s will always be less than order */
+//    /* if the order MSB (top bit of byte) is set then ASN encoding needs
+//        extra byte for r and s, so add 2 */
+//    keySz = key->dp->size;
+//    orderBits = wc_ecc_get_curve_order_bit_count(key->dp);
+//    if (orderBits > keySz * 8) {
+//        keySz = (orderBits + 7) / 8;
+//    }
+//    /* maximum possible signature header size is 7 bytes */
+//    maxSigSz = (keySz * 2) + SIG_HEADER_SZ;
+//    if ((orderBits % 8) == 0) {
+//        /* MSB can be set, so add 2 */
+//        maxSigSz += ECC_MAX_PAD_SZ;
+//    }
+//    /* if total length is less than 128 + SEQ(1)+LEN(1) then subtract 1 */
+//    if (maxSigSz < (128 + 2)) {
+//        maxSigSz -= 1;
+//    }
+//
+//    return maxSigSz;
+//}
+
+
+int wc_ecc_set_rng(ecc_key* key, WC_RNG* rng)
+{
+    int err = 0;
+
+#ifdef ECC_TIMING_RESISTANT
+    if (key == NULL) {
+        err = BAD_FUNC_ARG;
+    }
+    else {
+        key->rng = rng;
+    }
+#else
+    (void)key;
+    (void)rng;
+    /* report success, not an error if ECC_TIMING_RESISTANT is not defined */
+#endif
+
+    return err;
+}
+
+
+int wc_ecc_get_oid(unsigned int oidSum, const byte** oid, unsigned int* oidSz)
+{
+    int x;
+
+    if (oidSum == 0) {
+        return BAD_FUNC_ARG;
+    }
+
+    /* find matching OID sum (based on encoded value) */
+    for (x = 0; ecc_sets[x].size != 0; x++) {
+        if (ecc_sets[x].oidSum == oidSum) {
+            int ret;
+            if (oidSz) {
+                *oidSz = ecc_sets[x].oidSz;
+            }
+            if (oid) {
+                *oid = ecc_sets[x].oid;
+            }
+            ret = ecc_sets[x].id;
+            return ret;
+        }
+    }
+
+    return NOT_COMPILED_IN;
+}
+
+#ifdef WC_ECC_NONBLOCK
+/* Enable ECC support for non-blocking operations */
+int wc_ecc_set_nonblock(ecc_key *key, ecc_nb_ctx_t* ctx)
+{
+    if (key) {
+        if (ctx) {
+            XMEMSET(ctx, 0, sizeof(ecc_nb_ctx_t));
+        }
+        key->nb_ctx = ctx;
+    }
+    return 0;
+}
+#endif /* WC_ECC_NONBLOCK */
+
+
+int ecc_map(ecc_point* P, mp_int* modulus, mp_digit mp)
+{
+    return ecc_map_ex(P, modulus, mp, 0);
+}
+
+
+/**
+  Map a projective Jacobian point back to affine space
+  P        [in/out] The point to map
+  modulus  The modulus of the field the ECC curve is in
+  mp       The "b" value from montgomery_setup()
+  ct       Operation should be constant time.
+  return   MP_OKAY on success
+*/
+int ecc_map_ex(ecc_point* P, mp_int* modulus, mp_digit mp, int ct)
+{
+#if !defined(WOLFSSL_SP_MATH)
+   DECL_MP_INT_SIZE_DYN(t1, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(t2, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+#ifdef ALT_ECC_SIZE
+   DECL_MP_INT_SIZE_DYN(rx, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(ry, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(rz, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+#endif
+   mp_int *x, *y, *z;
+   int    err;
+
+   (void)ct;
+
+   if (P == NULL || modulus == NULL)
+       return ECC_BAD_ARG_E;
+
+   /* special case for point at infinity */
+   if (mp_cmp_d(P->z, 0) == MP_EQ) {
+       err = mp_set(P->x, 0);
+       if (err == MP_OKAY)
+           err = mp_set(P->y, 0);
+       if (err == MP_OKAY)
+           err = mp_set(P->z, 1);
+       return err;
+   }
+
+#ifdef WOLFSSL_SMALL_STACK
+#ifdef WOLFSSL_SMALL_STACK_CACHE
+   if (P->key != NULL) {
+       t1 = P->key->t1;
+       t2 = P->key->t2;
+   #ifdef ALT_ECC_SIZE
+       rx = P->key->x;
+       ry = P->key->y;
+       rz = P->key->z;
+   #endif
+   }
+   else
+#endif /* WOLFSSL_SMALL_STACK_CACHE */
+#endif
+   {
+      NEW_MP_INT_SIZE(t1, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(t2, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+   #ifdef MP_INT_SIZE_CHECK_NULL
+      if (t1 == NULL || t2 == NULL) {
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+         return MEMORY_E;
+      }
+   #endif
+   #ifdef ALT_ECC_SIZE
+      NEW_MP_INT_SIZE(rx, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(ry, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(rz, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+   #ifdef MP_INT_SIZE_CHECK_NULL
+      if (rx == NULL || ry == NULL || rz == NULL) {
+          FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+          return MEMORY_E;
+      }
+   #endif
+   #endif
+   }
+
+   err = INIT_MP_INT_SIZE(t1, mp_bitsused(modulus));
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(t2, mp_bitsused(modulus));
+   }
+   if (err != MP_OKAY) {
+#ifdef WOLFSSL_SMALL_STACK
+   #ifdef WOLFSSL_SMALL_STACK_CACHE
+      if (P->key == NULL)
+   #endif
+#endif
+      {
+      #ifdef ALT_ECC_SIZE
+         FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+      #endif
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+      }
+      return MEMORY_E;
+   }
+
+#ifdef ALT_ECC_SIZE
+   /* Use local stack variable */
+   x = rx;
+   y = ry;
+   z = rz;
+
+   err = INIT_MP_INT_SIZE(x, mp_bitsused(modulus));
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(y, mp_bitsused(modulus));
+   }
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(z, mp_bitsused(modulus));
+   }
+   if (err != MP_OKAY) {
+      goto done;
+   }
+
+   if (err == MP_OKAY)
+      err = mp_copy(P->x, x);
+   if (err == MP_OKAY)
+      err = mp_copy(P->y, y);
+   if (err == MP_OKAY)
+      err = mp_copy(P->z, z);
+
+   if (err != MP_OKAY) {
+      goto done;
+   }
+#else
+   /* Use destination directly */
+   x = P->x;
+   y = P->y;
+   z = P->z;
+#endif
+
+   /* get 1/z */
+   if (err == MP_OKAY) {
+#if defined(ECC_TIMING_RESISTANT) && (defined(USE_FAST_MATH) || \
+                       defined(WOLFSSL_SP_MATH) || defined(WOLFSSL_SP_MATH_ALL))
+       if (ct) {
+           err = mp_invmod_mont_ct(z, modulus, t1, mp);
+           if (err == MP_OKAY)
+               err = mp_montgomery_reduce(t1, modulus, mp);
+       }
+       else
+#endif
+       {
+           /* first map z back to normal */
+           err = mp_montgomery_reduce(z, modulus, mp);
+           if (err == MP_OKAY)
+               err = mp_invmod(z, modulus, t1);
+       }
+   }
+
+   /* get 1/z^2 and 1/z^3 */
+   if (err == MP_OKAY)
+       err = mp_sqr(t1, t2);
+   if (err == MP_OKAY)
+       err = mp_mod(t2, modulus, t2);
+   if (err == MP_OKAY)
+       err = mp_mul(t1, t2, t1);
+   if (err == MP_OKAY)
+       err = mp_mod(t1, modulus, t1);
+
+   /* multiply against x/y */
+   if (err == MP_OKAY)
+       err = mp_mul(x, t2, x);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(x, modulus, mp);
+   if (err == MP_OKAY)
+       err = mp_mul(y, t1, y);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(y, modulus, mp);
+
+   if (err == MP_OKAY)
+       err = mp_set(z, 1);
+
+#ifdef ALT_ECC_SIZE
+   /* return result */
+   if (err == MP_OKAY)
+      err = mp_copy(x, P->x);
+   if (err == MP_OKAY)
+      err = mp_copy(y, P->y);
+   if (err == MP_OKAY)
+      err = mp_copy(z, P->z);
+
+done:
+#endif
+
+   /* clean up */
+   mp_clear(t1);
+   mp_clear(t2);
+
+#ifdef WOLFSSL_SMALL_STACK
+#ifdef WOLFSSL_SMALL_STACK_CACHE
+   if (P->key == NULL)
+#endif
+#endif
+   {
+   #ifdef ALT_ECC_SIZE
+      FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+      FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+      FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+   #endif
+      FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+      FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+   }
+
+   return err;
+   /* end !defined(WOLFSSL_SP_MATH) */
+
+#else
+   /* begin defined(WOLFSSL_SP_MATH) */
+   if (P == NULL || modulus == NULL)
+       return ECC_BAD_ARG_E;
+
+   (void)mp;
+   (void)ct;
+
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+   if ((mp_count_bits(modulus) == 256) && (!mp_is_bit_set(modulus, 224))) {
+       err = sp_ecc_map_sm2_256(P->x, P->y, P->z);
+   }
+#elif defined(WOLFSSL_SP_NO_256)
+   if (mp_count_bits(modulus) == 256) {
+       err = sp_ecc_map_256(P->x, P->y, P->z);
+   }
+#elif defined(WOLFSSL_SP_384)
+   if (mp_count_bits(modulus) == 384) {
+       err = sp_ecc_map_384(P->x, P->y, P->z);
+   }
+#elif defined(WOLFSSL_SP_521)
+   if (mp_count_bits(modulus) == 521) {
+       err = sp_ecc_map_521(P->x, P->y, P->z);
+   }
+#else
+
+   int    err;
+   err = ECC_BAD_ARG_E;
+#endif
+
+//   WOLFSSL_LEAVE("ecc_map_ex (SP Math)");
+   return err;
+#endif /* WOLFSSL_SP_MATH */
+}
+
+
+int get_digit_count(const mp_int* a)
+{
+    if (a == NULL)
+        return 0;
+
+    return (int)a->used;
+}
+
+
+/* ### Point doubling in Jacobian coordinate system ###
+ *
+ * let us have a curve:                 y^2 = x^3 + a*x + b
+ * in Jacobian coordinates it becomes:  y^2 = x^3 + a*x*z^4 + b*z^6
+ *
+ * The doubling of P = (Xp, Yp, Zp) is given by R = (Xr, Yr, Zr) where:
+ * Xr = M^2 - 2*S
+ * Yr = M * (S - Xr) - 8*T
+ * Zr = 2 * Yp * Zp
+ *
+ * M = 3 * Xp^2 + a*Zp^4
+ * T = Yp^4
+ * S = 4 * Xp * Yp^2
+ *
+ * SPECIAL CASE: when a == 3 we can compute M as
+ * M = 3 * (Xp^2 - Zp^4) = 3 * (Xp + Zp^2) * (Xp - Zp^2)
+ */
+
+/**
+   Double an ECC point
+   P   The point to double
+   R   [out] The destination of the double
+   a   ECC curve parameter a
+   modulus  The modulus of the field the ECC curve is in
+   mp       The "b" value from montgomery_setup()
+   return   MP_OKAY on success
+*/
+static int _ecc_projective_dbl_point(ecc_point *P, ecc_point *R, mp_int* a,
+                                     mp_int* modulus, mp_digit mp)
+{
+#if !defined(WOLFSSL_SP_MATH)
+   DECL_MP_INT_SIZE_DYN(t1, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(t2, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+#ifdef ALT_ECC_SIZE
+   DECL_MP_INT_SIZE_DYN(rx, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(ry, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(rz, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+#endif
+   mp_int *x, *y, *z;
+   int    err;
+
+#ifdef WOLFSSL_SMALL_STACK
+#ifdef WOLFSSL_SMALL_STACK_CACHE
+   if (R->key != NULL) {
+       t1 = R->key->t1;
+       t2 = R->key->t2;
+   #ifdef ALT_ECC_SIZE
+       rx = R->key->x;
+       ry = R->key->y;
+       rz = R->key->z;
+   #endif
+   }
+   else
+#endif /* WOLFSSL_SMALL_STACK_CACHE */
+#endif
+   {
+      NEW_MP_INT_SIZE(t1, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(t2, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+   #ifdef MP_INT_SIZE_CHECK_NULL
+      if (t1 == NULL || t2 == NULL) {
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+         return MEMORY_E;
+      }
+   #endif
+   #ifdef ALT_ECC_SIZE
+      NEW_MP_INT_SIZE(rx, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(ry, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(rz, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+   #ifdef MP_INT_SIZE_CHECK_NULL
+      if (rx == NULL || ry == NULL || rz == NULL) {
+          FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+          FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+          return MEMORY_E;
+      }
+   #endif
+   #endif
+   }
+
+   err = INIT_MP_INT_SIZE(t1, mp_bitsused(modulus));
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(t2, mp_bitsused(modulus));
+   }
+   if (err != MP_OKAY) {
+#ifdef WOLFSSL_SMALL_STACK
+   #ifdef WOLFSSL_SMALL_STACK_CACHE
+      if (R->key == NULL)
+   #endif
+#endif
+      {
+      #ifdef ALT_ECC_SIZE
+         FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+      #endif
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+      }
+      return err;
+   }
+
+/* If use ALT_ECC_SIZE we need to use local stack variable since
+   ecc_point x,y,z is reduced size */
+#ifdef ALT_ECC_SIZE
+   /* Use local stack variable */
+   x = rx;
+   y = ry;
+   z = rz;
+
+   err = INIT_MP_INT_SIZE(x, mp_bitsused(modulus));
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(y, mp_bitsused(modulus));
+   }
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(z, mp_bitsused(modulus));
+   }
+   if (err != MP_OKAY) {
+#ifdef WOLFSSL_SMALL_STACK
+   #ifdef WOLFSSL_SMALL_STACK_CACHE
+      if (R->key == NULL)
+   #endif
+#endif
+      {
+      #ifdef ALT_ECC_SIZE
+         FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+      #endif
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+      }
+      return err;
+   }
+#else
+   /* Use destination directly */
+   x = R->x;
+   y = R->y;
+   z = R->z;
+#endif
+
+   if (err == MP_OKAY)
+       err = mp_copy(P->x, x);
+   if (err == MP_OKAY)
+       err = mp_copy(P->y, y);
+   if (err == MP_OKAY)
+       err = mp_copy(P->z, z);
+
+   /* T1 = Z * Z */
+   if (err == MP_OKAY)
+       err = mp_sqr(z, t1);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t1, modulus, mp);
+
+   /* Z = Y * Z */
+   if (err == MP_OKAY)
+       err = mp_mul(z, y, z);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(z, modulus, mp);
+
+   /* Z = 2Z */
+   if (err == MP_OKAY)
+       err = mp_addmod_ct(z, z, modulus, z);
+
+   /* Determine if curve "a" should be used in calc */
+#ifdef WOLFSSL_CUSTOM_CURVES
+   if (err == MP_OKAY) {
+      /* Use a and prime to determine if a == 3 */
+      err = mp_submod(modulus, a, modulus, t2);
+   }
+   if (err == MP_OKAY && mp_iszero((MP_INT_SIZE*)t2)) {
+      /* T2 = X * X */
+      if (err == MP_OKAY)
+          err = mp_sqr(x, t2);
+      if (err == MP_OKAY)
+          err = mp_montgomery_reduce(t2, modulus, mp);
+      /* T1 = T2 + T1 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t2, t2, modulus, t1);
+      /* T1 = T2 + T1 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t1, t2, modulus, t1);
+   }
+   else if (err == MP_OKAY && mp_cmp_d(t2, 3) != MP_EQ) {
+      /* use "a" in calc */
+
+      /* T2 = T1 * T1 */
+      if (err == MP_OKAY)
+          err = mp_sqr(t1, t2);
+      if (err == MP_OKAY)
+          err = mp_montgomery_reduce(t2, modulus, mp);
+      /* T1 = T2 * a */
+      if (err == MP_OKAY)
+          err = mp_mulmod(t2, a, modulus, t1);
+      /* T2 = X * X */
+      if (err == MP_OKAY)
+          err = mp_sqr(x, t2);
+      if (err == MP_OKAY)
+          err = mp_montgomery_reduce(t2, modulus, mp);
+      /* T1 = T2 + T1 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t1, t2, modulus, t1);
+      /* T1 = T2 + T1 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t1, t2, modulus, t1);
+      /* T1 = T2 + T1 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t1, t2, modulus, t1);
+   }
+   else
+#endif /* WOLFSSL_CUSTOM_CURVES */
+   {
+      /* assumes "a" == 3 */
+      (void)a;
+
+      /* T2 = X - T1 */
+      if (err == MP_OKAY)
+          err = mp_submod_ct(x, t1, modulus, t2);
+      /* T1 = X + T1 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t1, x, modulus, t1);
+      /* T2 = T1 * T2 */
+      if (err == MP_OKAY)
+          err = mp_mul(t1, t2, t2);
+      if (err == MP_OKAY)
+          err = mp_montgomery_reduce(t2, modulus, mp);
+
+      /* T1 = 2T2 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t2, t2, modulus, t1);
+      /* T1 = T1 + T2 */
+      if (err == MP_OKAY)
+          err = mp_addmod_ct(t1, t2, modulus, t1);
+   }
+
+   /* Y = 2Y */
+   if (err == MP_OKAY)
+       err = mp_addmod_ct(y, y, modulus, y);
+   /* Y = Y * Y */
+   if (err == MP_OKAY)
+       err = mp_sqr(y, y);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(y, modulus, mp);
+
+   /* T2 = Y * Y */
+   if (err == MP_OKAY)
+       err = mp_sqr(y, t2);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t2, modulus, mp);
+
+   /* T2 = T2/2 */
+   if (err == MP_OKAY)
+       err = mp_div_2_mod_ct(t2, modulus, t2);
+
+   /* Y = Y * X */
+   if (err == MP_OKAY)
+       err = mp_mul(y, x, y);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(y, modulus, mp);
+
+   /* X = T1 * T1 */
+   if (err == MP_OKAY)
+       err = mp_sqr(t1, x);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(x, modulus, mp);
+
+   /* X = X - Y */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(x, y, modulus, x);
+   /* X = X - Y */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(x, y, modulus, x);
+
+   /* Y = Y - X */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(y, x, modulus, y);
+   /* Y = Y * T1 */
+   if (err == MP_OKAY)
+       err = mp_mul(y, t1, y);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(y, modulus, mp);
+
+   /* Y = Y - T2 */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(y, t2, modulus, y);
+
+#ifdef ALT_ECC_SIZE
+   if (err == MP_OKAY)
+       err = mp_copy(x, R->x);
+   if (err == MP_OKAY)
+       err = mp_copy(y, R->y);
+   if (err == MP_OKAY)
+       err = mp_copy(z, R->z);
+#endif
+
+   /* clean up */
+   mp_clear(t1);
+   mp_clear(t2);
+
+#ifdef WOLFSSL_SMALL_STACK
+#ifdef WOLFSSL_SMALL_STACK_CACHE
+   if (R->key == NULL)
+#endif
+#endif
+   {
+    #ifdef ALT_ECC_SIZE
+       FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+       FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+       FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+    #endif
+       FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+       FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+    }
+
+   return err;
+#else
+    int modBits = mp_count_bits(modulus);
+
+    (void)a;
+    (void)mp;
+
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+    if ((modBits == 256) && (!mp_is_bit_set(modulus, 224))) {
+       return sp_ecc_proj_dbl_point_sm2_256(P->x, P->y, P->z, R->x, R->y, R->z);
+    }
+#endif
+#ifndef WOLFSSL_SP_NO_256
+    if (modBits == 256) {
+        return sp_ecc_proj_dbl_point_256(P->x, P->y, P->z, R->x, R->y, R->z);
+    }
+#endif
+#ifdef WOLFSSL_SP_384
+    if (modBits == 384) {
+        return sp_ecc_proj_dbl_point_384(P->x, P->y, P->z, R->x, R->y, R->z);
+    }
+#endif
+#ifdef WOLFSSL_SP_521
+    if (modBits == 521) {
+        return sp_ecc_proj_dbl_point_521(P->x, P->y, P->z, R->x, R->y, R->z);
+    }
+#endif
+    return ECC_BAD_ARG_E;
+#endif
+}
+
+
+/**
+   Add two ECC points
+   P        The point to add
+   Q        The point to add
+   R        [out] The destination of the double
+   a        ECC curve parameter a
+   modulus  The modulus of the field the ECC curve is in
+   mp       The "b" value from montgomery_setup()
+   return   MP_OKAY on success
+*/
+static int _ecc_projective_add_point(ecc_point* P, ecc_point* Q, ecc_point* R,
+                                     mp_int* a, mp_int* modulus, mp_digit mp)
+{
+#if !defined(WOLFSSL_SP_MATH)
+   DECL_MP_INT_SIZE_DYN(t1, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(t2, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+#ifdef ALT_ECC_SIZE
+   DECL_MP_INT_SIZE_DYN(rx, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(ry, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+   DECL_MP_INT_SIZE_DYN(rz, mp_bitsused(modulus), MAX_ECC_BITS_USE);
+#endif
+   mp_int  *x, *y, *z;
+   int     err;
+
+   /* if Q == R then swap P and Q, so we don't require a local x,y,z */
+   if (Q == R) {
+      ecc_point* tPt  = P;
+      P = Q;
+      Q = tPt;
+   }
+
+#ifdef WOLFSSL_SMALL_STACK
+#ifdef WOLFSSL_SMALL_STACK_CACHE
+   if (R->key != NULL) {
+       t1 = R->key->t1;
+       t2 = R->key->t2;
+#ifdef ALT_ECC_SIZE
+       rx = R->key->x;
+       ry = R->key->y;
+       rz = R->key->z;
+#endif
+   }
+   else
+#endif /* WOLFSSL_SMALL_STACK_CACHE */
+#endif /* WOLFSSL_SMALL_STACK */
+   {
+      NEW_MP_INT_SIZE(t1, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(t2, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+   #ifdef MP_INT_SIZE_CHECK_NULL
+      if (t1 == NULL || t2 == NULL) {
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+         return MEMORY_E;
+      }
+   #endif
+#ifdef ALT_ECC_SIZE
+      NEW_MP_INT_SIZE(rx, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(ry, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+      NEW_MP_INT_SIZE(rz, mp_bitsused(modulus), NULL, DYNAMIC_TYPE_ECC);
+   #ifdef MP_INT_SIZE_CHECK_NULL
+      if (rx == NULL || ry == NULL || rz == NULL) {
+         FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+         return MEMORY_E;
+      }
+   #endif
+#endif
+   }
+
+   err = INIT_MP_INT_SIZE(t1, mp_bitsused(modulus));
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(t2, mp_bitsused(modulus));
+   }
+   if (err != MP_OKAY) {
+#ifdef WOLFSSL_SMALL_STACK
+   #ifdef WOLFSSL_SMALL_STACK_CACHE
+      if (R->key == NULL)
+   #endif
+#endif
+      {
+      #ifdef ALT_ECC_SIZE
+         FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+      #endif
+         FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+         FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+      }
+      return err;
+   }
+
+   /* should we dbl instead? */
+   if (err == MP_OKAY) {
+#ifdef ECC_TIMING_RESISTANT
+      err = mp_submod_ct(modulus, Q->y, modulus, t1);
+#else
+      err = mp_sub(modulus, Q->y, t1);
+#endif
+   }
+   if (err == MP_OKAY) {
+      if ( (mp_cmp(P->x, Q->x) == MP_EQ) &&
+           (get_digit_count(Q->z) && mp_cmp(P->z, Q->z) == MP_EQ) &&
+           (mp_cmp(P->y, Q->y) == MP_EQ || mp_cmp(P->y, t1) == MP_EQ)) {
+          mp_clear(t1);
+          mp_clear(t2);
+   #ifdef WOLFSSL_SMALL_STACK
+      #ifdef WOLFSSL_SMALL_STACK_CACHE
+         if (R->key == NULL)
+      #endif
+   #endif
+         {
+         #ifdef ALT_ECC_SIZE
+            FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+            FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+            FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+         #endif
+            FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+            FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+         }
+         return _ecc_projective_dbl_point(P, R, a, modulus, mp);
+      }
+   }
+
+   if (err != MP_OKAY) {
+      goto done;
+   }
+
+/* If use ALT_ECC_SIZE we need to use local stack variable since
+   ecc_point x,y,z is reduced size */
+#ifdef ALT_ECC_SIZE
+   /* Use local stack variable */
+   x = rx;
+   y = ry;
+   z = rz;
+
+   err = INIT_MP_INT_SIZE(x, mp_bitsused(modulus));
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(y, mp_bitsused(modulus));
+   }
+   if (err == MP_OKAY) {
+      err = INIT_MP_INT_SIZE(z, mp_bitsused(modulus));
+   }
+   if (err != MP_OKAY) {
+      goto done;
+   }
+#else
+   /* Use destination directly */
+   x = R->x;
+   y = R->y;
+   z = R->z;
+#endif
+
+   if (err == MP_OKAY)
+       err = mp_copy(P->x, x);
+   if (err == MP_OKAY)
+       err = mp_copy(P->y, y);
+   if (err == MP_OKAY)
+       err = mp_copy(P->z, z);
+
+   /* if Z is one then these are no-operations */
+   if (err == MP_OKAY) {
+       if (!mp_iszero(Q->z)) {
+           /* T1 = Z' * Z' */
+           err = mp_sqr(Q->z, t1);
+           if (err == MP_OKAY)
+               err = mp_montgomery_reduce(t1, modulus, mp);
+
+           /* X = X * T1 */
+           if (err == MP_OKAY)
+               err = mp_mul(t1, x, x);
+           if (err == MP_OKAY)
+               err = mp_montgomery_reduce(x, modulus, mp);
+
+           /* T1 = Z' * T1 */
+           if (err == MP_OKAY)
+               err = mp_mul(Q->z, t1, t1);
+           if (err == MP_OKAY)
+               err = mp_montgomery_reduce(t1, modulus, mp);
+
+           /* Y = Y * T1 */
+           if (err == MP_OKAY)
+               err = mp_mul(t1, y, y);
+           if (err == MP_OKAY)
+               err = mp_montgomery_reduce(y, modulus, mp);
+       }
+   }
+
+   /* T1 = Z*Z */
+   if (err == MP_OKAY)
+       err = mp_sqr(z, t1);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t1, modulus, mp);
+
+   /* T2 = X' * T1 */
+   if (err == MP_OKAY)
+       err = mp_mul(Q->x, t1, t2);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t2, modulus, mp);
+
+   /* T1 = Z * T1 */
+   if (err == MP_OKAY)
+       err = mp_mul(z, t1, t1);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t1, modulus, mp);
+
+   /* T1 = Y' * T1 */
+   if (err == MP_OKAY)
+       err = mp_mul(Q->y, t1, t1);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t1, modulus, mp);
+
+   /* Y = Y - T1 */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(y, t1, modulus, y);
+   /* T1 = 2T1 */
+   if (err == MP_OKAY)
+       err = mp_addmod_ct(t1, t1, modulus, t1);
+   /* T1 = Y + T1 */
+   if (err == MP_OKAY)
+       err = mp_addmod_ct(t1, y, modulus, t1);
+   /* X = X - T2 */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(x, t2, modulus, x);
+   /* T2 = 2T2 */
+   if (err == MP_OKAY)
+       err = mp_addmod_ct(t2, t2, modulus, t2);
+   /* T2 = X + T2 */
+   if (err == MP_OKAY)
+       err = mp_addmod_ct(t2, x, modulus, t2);
+
+   if (err == MP_OKAY) {
+       if (!mp_iszero(Q->z)) {
+           /* Z = Z * Z' */
+           err = mp_mul(z, Q->z, z);
+           if (err == MP_OKAY)
+               err = mp_montgomery_reduce(z, modulus, mp);
+       }
+   }
+
+   /* Z = Z * X */
+   if (err == MP_OKAY)
+       err = mp_mul(z, x, z);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(z, modulus, mp);
+
+   /* T1 = T1 * X  */
+   if (err == MP_OKAY)
+       err = mp_mul(t1, x, t1);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t1, modulus, mp);
+
+   /* X = X * X */
+   if (err == MP_OKAY)
+       err = mp_sqr(x, x);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(x, modulus, mp);
+
+   /* T2 = T2 * x */
+   if (err == MP_OKAY)
+       err = mp_mul(t2, x, t2);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t2, modulus, mp);
+
+   /* T1 = T1 * X  */
+   if (err == MP_OKAY)
+       err = mp_mul(t1, x, t1);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t1, modulus, mp);
+
+   /* X = Y*Y */
+   if (err == MP_OKAY)
+       err = mp_sqr(y, x);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(x, modulus, mp);
+
+   /* X = X - T2 */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(x, t2, modulus, x);
+   /* T2 = T2 - X */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(t2, x, modulus, t2);
+   /* T2 = T2 - X */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(t2, x, modulus, t2);
+   /* T2 = T2 * Y */
+   if (err == MP_OKAY)
+       err = mp_mul(t2, y, t2);
+   if (err == MP_OKAY)
+       err = mp_montgomery_reduce(t2, modulus, mp);
+
+   /* Y = T2 - T1 */
+   if (err == MP_OKAY)
+       err = mp_submod_ct(t2, t1, modulus, y);
+   /* Y = Y/2 */
+   if (err == MP_OKAY)
+       err = mp_div_2_mod_ct(y, modulus, y);
+
+#ifdef ALT_ECC_SIZE
+   if (err == MP_OKAY)
+       err = mp_copy(x, R->x);
+   if (err == MP_OKAY)
+       err = mp_copy(y, R->y);
+   if (err == MP_OKAY)
+       err = mp_copy(z, R->z);
+#endif
+
+done:
+
+   /* clean up */
+   mp_clear(t1);
+   mp_clear(t2);
+#ifdef WOLFSSL_SMALL_STACK
+#ifdef WOLFSSL_SMALL_STACK_CACHE
+   if (R->key == NULL)
+#endif
+#endif
+   {
+   #ifdef ALT_ECC_SIZE
+      FREE_MP_INT_SIZE(rz, NULL, DYNAMIC_TYPE_ECC);
+      FREE_MP_INT_SIZE(ry, NULL, DYNAMIC_TYPE_ECC);
+      FREE_MP_INT_SIZE(rx, NULL, DYNAMIC_TYPE_ECC);
+   #endif
+      FREE_MP_INT_SIZE(t2, NULL, DYNAMIC_TYPE_ECC);
+      FREE_MP_INT_SIZE(t1, NULL, DYNAMIC_TYPE_ECC);
+   }
+
+   return err;
+#else
+    int modBits = mp_count_bits(modulus);
+
+    (void)a;
+    (void)mp;
+
+#if defined(WOLFSSL_SM2) && defined(WOLFSSL_SP_SM2)
+    if ((modBits == 256) && (!mp_is_bit_set(modulus, 224))) {
+       return sp_ecc_proj_add_point_sm2_256(P->x, P->y, P->z, Q->x, Q->y, Q->z,
+                                            R->x, R->y, R->z);
+    }
+#endif
+#ifndef WOLFSSL_SP_NO_256
+    if (modBits == 256) {
+        return sp_ecc_proj_add_point_256(P->x, P->y, P->z, Q->x, Q->y, Q->z,
+                                         R->x, R->y, R->z);
+    }
+#endif
+#ifdef WOLFSSL_SP_384
+    if (modBits == 384) {
+        return sp_ecc_proj_add_point_384(P->x, P->y, P->z, Q->x, Q->y, Q->z,
+                                         R->x, R->y, R->z);
+    }
+#endif
+#ifdef WOLFSSL_SP_521
+    if (modBits == 521) {
+        return sp_ecc_proj_add_point_521(P->x, P->y, P->z, Q->x, Q->y, Q->z,
+                                         R->x, R->y, R->z);
+    }
+#endif
+    return ECC_BAD_ARG_E;
+#endif
+}
+
+
+int ecc_projective_add_point(ecc_point* P, ecc_point* Q, ecc_point* R,
+                             mp_int* a, mp_int* modulus, mp_digit mp)
+{
+    if (P == NULL || Q == NULL || R == NULL || modulus == NULL) {
+        return ECC_BAD_ARG_E;
+    }
+
+    if (mp_cmp(P->x, modulus) != MP_LT ||
+        mp_cmp(P->y, modulus) != MP_LT ||
+        mp_cmp(P->z, modulus) != MP_LT ||
+        mp_cmp(Q->x, modulus) != MP_LT ||
+        mp_cmp(Q->y, modulus) != MP_LT ||
+        mp_cmp(Q->z, modulus) != MP_LT) {
+        return ECC_OUT_OF_RANGE_E;
+    }
+
+    return _ecc_projective_add_point(P, Q, R, a, modulus, mp);
+}
+
+
